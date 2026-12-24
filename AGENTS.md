@@ -1,0 +1,122 @@
+# Guide for AI agents
+
+Windows desktop app (Flutter + SQLite/FTS5) for a mineral, rock and fossil
+collection. Read this first, then open **only** the files the task table names.
+
+## Save tokens
+
+- Don't read whole folders, `docs/*.png`, `docs/*.pdf`, `pubspec.lock`,
+  `windows/`, `build/`, `data/` or `assets/`. Search with grep, then read ranges.
+- `docs/specs.md` is the original request; read it only for a scope question.
+- Run one test file while working, and the full report once at the end. The
+  report prints a summary; read `test_reports/latest.md` only if something failed:
+  `grep -A14 "FAILED:" test_reports/latest.md`
+- Don't re-read a file after editing it. `flutter analyze` finds mistakes.
+
+## Rules
+
+- **Never open for writing, change or delete the user's data**: the original
+  `SASKlithic_MCC.db` and the live `data/my_collection.db`. Test on a copy.
+- Never edit a released migration in `migrations.dart`; add the next number.
+- Every feature or fix gets a test. A test `group` name is a feature name in the
+  report. If tests still fail after 5 rounds of fixes, stop and report the error.
+- Layers: `ui` → `data` → `domain`. Domain does no I/O; SQL is only in `data`.
+- Commit only when asked. Do not commit `data/` or anything holding user records.
+
+## Commands
+
+Flutter is at `%USERPROFILE%\flutter\bin`, not on PATH. In Git Bash first run
+`export PATH="$HOME/flutter/bin:$PATH"`.
+
+| Purpose | Command |
+| --- | --- |
+| One test file | `flutter test test/ui/specimen_tab_test.dart` |
+| All tests + report (~20 s) | `dart run tool/test_report.dart` |
+| Format and check | `dart format lib test tool integration_test && flutter analyze` |
+| End-to-end test | `flutter test integration_test -d windows` |
+| Release build | `flutter build windows --release` |
+
+Set `LEGACY_DB` to a *copy* of the SASKlithic file to include the real-import
+test. The release build fails if the app is running; ask the user to close it.
+
+## Where things are
+
+Paths are under `lib/src/`; tests are under `test/` in the matching folder.
+
+| To change | Look in | Tests |
+| --- | --- | --- |
+| Specimen fields, labels, columns | `domain/specimen_field.dart` | `domain/domain_test` |
+| Which fields a type shows, and where | `ui/specimen/specimen_form_layout.dart` | `ui/specimen_tab_test` |
+| Input kind per field (text, autocomplete, dropdown, date) | `ui/specimen/specimen_form.dart` `_FieldInput` | `ui/specimen_tab_test` |
+| New/Dup/Edit/Apply/Cancel/Delete logic | `ui/specimen/specimen_controller.dart` | `ui/specimen_tab_test` |
+| Specimen buttons, record slider, prompts | `ui/specimen/specimen_tab.dart` | `ui/specimen_tab_test` |
+| Required fields, amounts, dates | `domain/specimen_validator.dart` | `domain/domain_test` |
+| Specimen save/find/list, table columns (`CollectionColumn`), sequence number | `data/specimen_repository.dart` | `data/repositories_test` |
+| Autocomplete and dropdown values, collection title | `data/lookup_repository.dart` | `data/repositories_test` |
+| Nations, states, places | `data/location_repository.dart` | `data/repositories_test` |
+| Mineral list | `data/mineral_repository.dart`, `ui/minerals/` | `ui/tables_test` |
+| Collection tab | `ui/collection/collection_tab.dart` | `ui/tables_test` |
+| Sortable table, form inputs, toolbar, dialogs | `ui/common/` | `ui/tables_test` |
+| Photos | `data/photo_repository.dart`, `ui/specimen/photo_panel.dart` | both |
+| Menus and tabs | `ui/home_page.dart` | `ui/app_test` |
+| Open, new, import; welcome page | `ui/app.dart` | `ui/app_test` |
+| Schema, triggers, search index | `data/migrations.dart` | `data/new_database_test` |
+| Creating a database | `data/new_database.dart` | `data/new_database_test` |
+| Importing SASKlithic | `data/legacy_importer.dart` | `data/import_test` |
+
+Test helpers: `support/legacy_fixture.dart` (`TestCollection`: records 1, 2, 5)
+and `support/app_harness.dart` (`pumpHome`, `press`, `enter`, `fieldText`).
+
+## Recipes
+
+**Add a specimen field.** (1) Migration: `ALTER TABLE specimens ADD COLUMN …`;
+drop and recreate `specimen_view` and `specimen_search_source` (SQLite fixes the
+view's `s.*` columns only when it is created), and, to make the field searchable,
+trigger `specimens_fts_update`, then refill `specimen_fts`. (2) `SpecimenField`
+value. (3) `specimen_form_layout.dart`. (4) If not plain text, `_FieldInput` (and
+`LookupRepository`). (5) Optionally `CollectionColumn`. (6) The expected fields in
+`specimen_tab_test`. Loading and saving then work without more code.
+
+**Add a specimen type.** Follow the last paragraph of `README.md`; a new side
+table also needs a `FieldTable` value and a `_saveSideTable` call.
+
+**Change the schema.** Add `102: _name` to `_migrations`. Do not regenerate
+`assets/empty_collection.db`: new databases are upgraded when created.
+
+**Fix a bug.** Write a failing test in the file from the table, fix, run that
+file, then run the full report.
+
+## Things that are easy to get wrong
+
+- `SpecNum` is the **sequence number**: primary key, assigned in
+  `SpecimenRepository.save`, never reused (`specimen_sequence` holds the highest
+  given out). `SpecId` is the user's **specimen number**: unique text, by default
+  the sequence number.
+- `Cust1`–`Cust10`, `Dimension` (= mass), `Mine` (= place) and `AcqLoc` (= from)
+  are old column names; `SpecimenField` maps them.
+- Schema version is `user_version`: SASKlithic uses 3, this app 100 and up. That
+  is how original files are recognised and refused.
+- Specimen values are all text, `''` when blank. `Specimen` is immutable.
+- Increase `_formRevision` in the controller when values change other than by
+  typing, or the text fields keep showing the old text.
+- Triggers keep the FTS tables current; app code must not write to them.
+- Import widgets from `package:material_ui/material_ui.dart`, not
+  `flutter/material.dart`.
+- In widget tests use `press`/`enter`: they handle scrolling and duplicate text.
+
+## Keep this file current
+
+In the same change as any update to the app, before finishing:
+
+1. Correct every line here that the change made wrong, and add new files,
+   recipes or pitfalls that would have saved you time. Delete what no longer
+   applies.
+2. Keep it under 150 lines: facts that are not obvious from the code, no history.
+3. If use, commands or tables changed, update `README.md` too.
+4. Add one line to the top of the list below; keep only the latest 10.
+
+### Recent changes
+
+- 2026-12-24: sequence numbers (schema 101), default specimen number, New
+  database, this guide.
+- 2026-12-23: first version.

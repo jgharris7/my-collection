@@ -10,7 +10,10 @@ const firstAppSchemaVersion = 100;
 
 /// Migrations by the version they produce. Never edit one after release; add
 /// another.
-final Map<int, void Function(Database)> _migrations = {100: _createFromLegacy};
+final Map<int, void Function(Database)> _migrations = {
+  100: _createFromLegacy,
+  101: _addSequence,
+};
 
 int get currentSchemaVersion => _migrations.keys.last;
 
@@ -125,6 +128,20 @@ void _checkSpecimenNumbers(Database db) {
     );
   }
 }
+
+/// Remembers the highest sequence number (`SpecNum`) ever given out, so that
+/// deleting the newest specimen does not make its number available again.
+void _addSequence(Database db) => db.execute('''
+CREATE TABLE specimen_sequence (
+  Id INTEGER PRIMARY KEY NOT NULL CHECK (Id = 1),
+  LastNumber INTEGER NOT NULL
+);
+INSERT INTO specimen_sequence
+  SELECT 1, coalesce(max(SpecNum), 0) FROM specimens;
+CREATE TRIGGER specimens_sequence AFTER INSERT ON specimens BEGIN
+  UPDATE specimen_sequence SET LastNumber = max(LastNumber, new.SpecNum);
+END;
+''');
 
 /// `specimens` keeps the attributes common to all types. Attributes that only
 /// some types have are in side tables, one row per specimen at most.

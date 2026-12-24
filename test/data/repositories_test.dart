@@ -79,6 +79,42 @@ void main() {
     });
   });
 
+  group('Sequence number', () {
+    Specimen named(String specId) => Specimen(
+      type: SpecimenType.rock,
+      values: {SpecimenField.specId: specId, SpecimenField.name: 'Basalt'},
+    );
+
+    test('goes up by one with each specimen added', () {
+      expect(store.specimens.nextSequenceNumber(), 6);
+      expect(store.specimens.save(named('X')), 6);
+      expect(store.specimens.save(named('Y')), 7);
+      expect(store.specimens.nextSequenceNumber(), 8);
+    });
+
+    test('does not change when a specimen is edited', () {
+      store.specimens.save(store.specimens.find(1)!);
+      expect(store.specimens.nextSequenceNumber(), 6);
+    });
+
+    test('is not reused after the newest specimen is deleted', () {
+      final number = store.specimens.save(named('X'));
+      store.specimens.delete(number);
+      expect(store.specimens.nextSequenceNumber(), number + 1);
+    });
+
+    test('is not used up when saving fails', () {
+      expect(
+        () => store.database.transaction(() {
+          store.specimens.save(named('X'));
+          throw StateError('stop');
+        }),
+        throwsStateError,
+      );
+      expect(store.specimens.nextSequenceNumber(), 6);
+    });
+  });
+
   group('Unique specimen number', () {
     test('is enforced across all types, ignoring case', () {
       final rock = Specimen(

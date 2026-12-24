@@ -53,6 +53,12 @@ class SpecimenController extends ChangeNotifier {
       _draft != null && _draft != (_draft!.specNum == null ? _blank : _saved);
   Specimen? _blank;
 
+  /// The sequence number of the shown specimen. For one not yet saved, the
+  /// number it will get.
+  int? get sequenceNumber => shown == null
+      ? null
+      : shown!.specNum ?? store.specimens.nextSequenceNumber();
+
   int get count => _specNums.length;
   int get index => _saved == null ? -1 : _specNums.indexOf(_saved!.specNum!);
 
@@ -75,10 +81,20 @@ class SpecimenController extends ChangeNotifier {
     return specNum != null && show(specNum);
   }
 
-  void startNew(SpecimenType type) => _startEditing(Specimen(type: type));
+  void startNew(SpecimenType type) => _startEditing(_newSpecimen(type));
+
+  /// A blank specimen, numbered with its sequence number unless changed.
+  Specimen _newSpecimen(SpecimenType type) => Specimen(
+    type: type,
+    values: {SpecimenField.specId: '${store.specimens.nextSequenceNumber()}'},
+  );
 
   void startDuplicate() {
-    if (_saved case final saved?) _startEditing(saved.duplicate());
+    if (_saved case final saved?) {
+      _startEditing(
+        saved.duplicate().withValues(_newSpecimen(saved.type).values),
+      );
+    }
   }
 
   void startEdit() {
@@ -88,7 +104,7 @@ class SpecimenController extends ChangeNotifier {
   void _startEditing(Specimen draft) {
     if (isEditing) return;
     _draft = draft;
-    _blank = Specimen(type: draft.type);
+    _blank = _newSpecimen(draft.type);
     _errors = const {};
     _formRevision++;
     notifyListeners();
@@ -105,7 +121,7 @@ class SpecimenController extends ChangeNotifier {
   void setType(SpecimenType type) {
     if (_draft == null) return;
     _draft = _draft!.withType(type);
-    _blank = Specimen(type: type);
+    _blank = _newSpecimen(type);
     _errors = const {};
     _formRevision++;
     notifyListeners();

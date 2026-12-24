@@ -18,6 +18,7 @@ Future<void> pumpHome(
     MaterialApp(
       home: HomePage(
         store: collection.store,
+        onNewDatabase: () {},
         onOpenDatabase: () {},
         onImportDatabase: () {},
         onExit: () {},

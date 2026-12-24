@@ -10,7 +10,7 @@ import 'sort_order.dart';
 /// A column of the collection table.
 enum CollectionColumn {
   flag('Flag', 'Flag', width: 60, numeric: true),
-  number('SpecNum', 'Num', width: 60, numeric: true),
+  number('SpecNum', 'Seq. no.', width: 80, numeric: true),
   specId('SpecId', 'SpecId', width: 130),
   type('SpecType', 'Type', width: 80),
   name('Name', 'Name', width: 160),
@@ -84,7 +84,15 @@ class SpecimenRepository {
 
   Database get _db => _database.raw;
 
-  /// Record numbers of every specimen, in the order they were added.
+  /// The sequence number the next new specimen will get: one more than the
+  /// number of specimens ever entered, including any since deleted.
+  int nextSequenceNumber() =>
+      _db
+              .select('SELECT LastNumber + 1 AS next FROM specimen_sequence')
+              .single['next']
+          as int;
+
+  /// Sequence numbers of every specimen, in the order they were added.
   List<int> allSpecNums() => [
     for (final row in _db.select(
       'SELECT SpecNum FROM specimens ORDER BY SpecNum',
@@ -130,7 +138,7 @@ class SpecimenRepository {
     [specId.trim(), exceptSpecNum],
   ).isNotEmpty;
 
-  /// Inserts or updates [specimen] and returns its record number. Must be
+  /// Inserts or updates [specimen] and returns its sequence number. Must be
   /// called inside a transaction if it is to be atomic with other changes.
   int save(Specimen specimen) {
     final specId = specimen[SpecimenField.specId].trim();
@@ -157,12 +165,12 @@ class SpecimenRepository {
         throw const DatabaseException('This specimen no longer exists.');
       }
     } else {
+      specNum = nextSequenceNumber();
       _db.execute(
-        'INSERT INTO specimens (${names.join(', ')}) '
-        'VALUES (${names.map((_) => '?').join(', ')})',
-        [...columns.values],
+        'INSERT INTO specimens (SpecNum, ${names.join(', ')}) '
+        'VALUES (?, ${names.map((_) => '?').join(', ')})',
+        [specNum, ...columns.values],
       );
-      specNum = _db.lastInsertRowId;
     }
     _saveSideTable('specimen_geology', FieldTable.geology, specNum, specimen);
     _saveSideTable('fossil_details', FieldTable.fossil, specNum, specimen);

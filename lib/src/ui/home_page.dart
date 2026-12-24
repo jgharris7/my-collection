@@ -13,6 +13,7 @@ class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.store,
+    required this.onNewDatabase,
     required this.onOpenDatabase,
     required this.onImportDatabase,
     required this.onExit,
@@ -20,6 +21,7 @@ class HomePage extends StatefulWidget {
   });
 
   final CollectionStore store;
+  final VoidCallback onNewDatabase;
   final VoidCallback onOpenDatabase;
   final VoidCallback onImportDatabase;
   final VoidCallback onExit;
@@ -156,6 +158,10 @@ class HomePageState extends State<HomePage>
     children: [
       SubmenuButton(
         menuChildren: [
+          MenuItemButton(
+            onPressed: () => _ifSafe(widget.onNewDatabase),
+            child: const Text('New database…'),
+          ),
           MenuItemButton(
             onPressed: () => _ifSafe(widget.onOpenDatabase),
             child: const Text('Open database…'),

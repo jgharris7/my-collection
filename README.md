@@ -6,14 +6,22 @@ the same code is meant to be extended to Mac, iPhone and Android later.
 
 ## Use
 
-Run `build\windows\x64\runner\Release\my_collection.exe`. The first time, either
+Run `build\windows\x64\runner\Release\my_collection.exe`. The first time, choose one of
 
-- **Import SASKlithic database…** to make a new copy of an original database, or
-- **Open a My Collection database…** to use a copy made earlier.
+- **Import SASKlithic database…** to make a new copy of an original database;
+- **Open a My Collection database…** to use a copy made earlier; or
+- **Create a new, empty database…** to start with no specimens or places. It has
+  the lists of minerals, rocks, nations, states, periods and dropdown values.
+
+All three are also in the File menu.
 
 The app remembers the last database. The original SASKlithic file is only ever
 read; the app refuses to open one directly. Photos stay where they are and are
 linked by path, so moving the photo folder breaks the links.
+
+Every specimen has a sequence number: how many specimens had been entered when it
+was added, itself included. It is never reused, even after a deletion. It is also
+the default specimen number, which you can change.
 
 In an autocomplete list, click or keep typing; the text you type is kept even if
 it is not in the list. Double-click a row in Collection to open it.
@@ -29,9 +37,12 @@ Needs the Flutter SDK and Visual Studio 2022 Build Tools (C++ workload).
 | All tests, with a report per feature | `dart run tool/test_report.dart` |
 | End-to-end test of the real app | `flutter test integration_test -d windows` |
 | Import from the command line | `dart run tool/import_legacy.dart <old.db> <new.db>` |
+| Rebuild the starting data of new databases | `dart run tool/build_template.dart <my_collection.db>` |
 
 The report is written to `test_reports/latest.md`. Set `LEGACY_DB` to the path of
 a real SASKlithic file to include the test of a full import (on a temporary copy).
+
+Working with an AI agent: it should start with [AGENTS.md](AGENTS.md).
 
 ## Code
 
@@ -50,6 +61,7 @@ The original tables are kept. `specimens` holds what all types share, plus
 | `specimen_geology` | formation and period (`geologic_time`) |
 | `fossil_details` | genus, species, rock |
 | `rocks` | rock names, filled from minerals with status "Rock" |
+| `specimen_sequence` | the last sequence number (`SpecNum`) given out |
 | `specimen_photos` | links to image files |
 | `specimen_fts`, `mineral_fts` | full-text search, kept current by triggers |
 

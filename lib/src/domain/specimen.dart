@@ -19,7 +19,7 @@ class Specimen {
            if (value.isNotEmpty) key: value,
        });
 
-  /// Internal record number; null until the specimen has been saved.
+  /// Sequence number, never reused; null until the specimen has been saved.
   final int? specNum;
   final SpecimenType type;
   final bool flagged;

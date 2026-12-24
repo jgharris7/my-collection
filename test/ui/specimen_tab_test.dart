@@ -143,6 +143,7 @@ void main() {
     testWidgets('refuses a specimen number already in use', (tester) async {
       await pumpHome(tester, collection);
       await press(tester, 'Dup');
+      await enter(tester, 'Specimen number', '');
       expect(fieldText(tester, 'Mineral'), 'Calcite');
       await press(tester, 'Apply');
       expect(find.text('Specimen number is required'), findsWidgets);
@@ -202,6 +203,36 @@ void main() {
       expect(collection.store.specimens.allSpecNums(), hasLength(3));
       await press(tester, 'Delete');
       expect(collection.store.specimens.allSpecNums(), [2, 5]);
+    });
+  });
+
+  group('Default specimen number', () {
+    testWidgets('is the sequence number', (tester) async {
+      await pumpHome(tester, collection);
+      expect(find.text('Sequence no. 1'), findsOneWidget);
+      await press(tester, 'New');
+      await press(tester, 'New mineral');
+      expect(find.text('Sequence no. 6'), findsOneWidget);
+      expect(fieldText(tester, 'Specimen number'), '6');
+      expect(find.text('Modified'), findsNothing);
+      await press(tester, 'Rock');
+      expect(fieldText(tester, 'Specimen number'), '6');
+      expect(find.text('Modified'), findsNothing);
+
+      await tester.enterText(field('Rock').first, 'Basalt');
+      await press(tester, 'Apply');
+      expect(collection.store.specimens.find(6)![SpecimenField.specId], '6');
+      await press(tester, 'Dup');
+      expect(fieldText(tester, 'Specimen number'), '7');
+    });
+
+    testWidgets('can be replaced', (tester) async {
+      await pumpHome(tester, collection);
+      await press(tester, 'Dup');
+      await enter(tester, 'Specimen number', 'Z-1');
+      await press(tester, 'Apply');
+      expect(collection.store.specimens.find(6)![SpecimenField.specId], 'Z-1');
+      expect(find.text('Sequence no. 6'), findsOneWidget);
     });
   });
 

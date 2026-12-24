@@ -2,22 +2,47 @@ import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../data/collection_store.dart';
 import '../data/legacy_importer.dart';
+import '../data/new_database.dart';
 import '../data/settings_store.dart';
 import 'common/dialogs.dart';
 import 'home_page.dart';
 
+const _databaseFiles = XTypeGroup(
+  label: 'Databases',
+  extensions: ['db', 'sqlite'],
+);
+
+/// Asks where to create a database file. Null if the user cancelled.
+typedef NewFilePicker = Future<String?> Function(String confirmText);
+
+Future<String?> pickNewDatabaseFile(String confirmText) async {
+  final location = await getSaveLocation(
+    acceptedTypeGroups: [_databaseFiles],
+    suggestedName: 'my_collection.db',
+    confirmButtonText: confirmText,
+  );
+  return location?.path;
+}
+
 class MyCollectionApp extends StatelessWidget {
-  const MyCollectionApp({super.key, required this.settings, this.databasePath});
+  const MyCollectionApp({
+    super.key,
+    required this.settings,
+    this.databasePath,
+    this.newFilePicker = pickNewDatabaseFile,
+  });
 
   final SettingsStore settings;
 
   /// Overrides the remembered database.
   final String? databasePath;
+  final NewFilePicker newFilePicker;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -27,27 +52,31 @@ class MyCollectionApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5B5B8F)),
       visualDensity: VisualDensity.compact,
     ),
-    home: _DatabaseGate(settings: settings, databasePath: databasePath),
+    home: _DatabaseGate(
+      settings: settings,
+      databasePath: databasePath,
+      newFilePicker: newFilePicker,
+    ),
   );
 }
 
 /// Shows the collection once a database is open, or else offers to choose one.
 class _DatabaseGate extends StatefulWidget {
-  const _DatabaseGate({required this.settings, this.databasePath});
+  const _DatabaseGate({
+    required this.settings,
+    required this.newFilePicker,
+    this.databasePath,
+  });
 
   final SettingsStore settings;
   final String? databasePath;
+  final NewFilePicker newFilePicker;
 
   @override
   State<_DatabaseGate> createState() => _DatabaseGateState();
 }
 
 class _DatabaseGateState extends State<_DatabaseGate> {
-  static const _databaseFiles = XTypeGroup(
-    label: 'Databases',
-    extensions: ['db', 'sqlite'],
-  );
-
   var _home = GlobalKey<HomePageState>();
   late final AppLifecycleListener _lifecycle;
   CollectionStore? _store;
@@ -101,20 +130,37 @@ class _DatabaseGateState extends State<_DatabaseGate> {
     }
   }
 
+  Future<String?> _chooseNewFile(String confirmText) async {
+    final path = await widget.newFilePicker(confirmText);
+    return path == null || path.toLowerCase().endsWith('.db')
+        ? path
+        : '$path.db';
+  }
+
+  Future<void> _newDatabase() async {
+    final path = await _chooseNewFile('Create database here');
+    if (path == null) return;
+    try {
+      final template = await rootBundle.load('assets/empty_collection.db');
+      createDatabase(
+        template: Uint8List.sublistView(template),
+        destination: path,
+      );
+      _open(path);
+      if (mounted) showMessage(context, 'Created $path');
+    } on Exception catch (error) {
+      if (mounted) showMessage(context, '$error');
+    }
+  }
+
   Future<void> _importDatabase() async {
     final source = await openFile(
       acceptedTypeGroups: [_databaseFiles],
       confirmButtonText: 'Copy this database',
     );
     if (source == null) return;
-    final target = await getSaveLocation(
-      acceptedTypeGroups: [_databaseFiles],
-      suggestedName: 'my_collection.db',
-      confirmButtonText: 'Create copy here',
-    );
-    if (target == null) return;
-    var path = target.path;
-    if (!path.toLowerCase().endsWith('.db')) path = '$path.db';
+    final path = await _chooseNewFile('Create copy here');
+    if (path == null) return;
     try {
       final summary = importLegacyDatabase(
         source: source.path,
@@ -139,6 +185,7 @@ class _DatabaseGateState extends State<_DatabaseGate> {
       : HomePage(
           key: _home,
           store: _store!,
+          onNewDatabase: _newDatabase,
           onOpenDatabase: _chooseDatabase,
           onImportDatabase: _importDatabase,
           onExit: () => exit(0),
@@ -171,6 +218,10 @@ class _DatabaseGateState extends State<_DatabaseGate> {
           OutlinedButton(
             onPressed: _chooseDatabase,
             child: const Text('Open a My Collection database…'),
+          ),
+          OutlinedButton(
+            onPressed: _newDatabase,
+            child: const Text('Create a new, empty database…'),
           ),
         ],
       ),

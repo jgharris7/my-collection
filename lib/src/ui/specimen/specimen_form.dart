@@ -24,7 +24,18 @@ class SpecimenForm extends StatelessWidget {
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TypeSelector(controller: controller, type: specimen.type),
+          Row(
+            children: [
+              Expanded(
+                child: _TypeSelector(
+                  controller: controller,
+                  type: specimen.type,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text('Sequence no. ${controller.sequenceNumber}'),
+            ],
+          ),
           for (final section in formLayoutFor(specimen.type))
             _Section(
               title: section.title,
