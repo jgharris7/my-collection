@@ -49,3 +49,15 @@ app.*.map.json
 
 # The working database and personal data
 /data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+key.properties
