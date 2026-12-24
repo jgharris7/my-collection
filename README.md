@@ -29,8 +29,27 @@ Every specimen has a sequence number: how many specimens had been entered when i
 was added, itself included. It is never reused, even after a deletion. It is also
 the default specimen number, which you can change.
 
+**Settings > Configuration…** sets the label of each field, whether it is shown, and
+the values that can be chosen for Acquired by, Color, Condition, Form, Size class,
+Status and the ten custom fields. If a list is empty, any text can be typed.
+Changing a list does not change specimens already entered. The choices are kept in
+the database, so each collection has its own.
+
 In an autocomplete list, click or keep typing; the text you type is kept even if
 it is not in the list. Double-click a row in Collection to open it.
+
+### Labels
+
+1. **Labels > Design labels…**: set the label size, drag fields onto the label, move
+   and resize them, and save the design under a name. A design has a default font;
+   each field can have its own font and type size, down to 3 point.
+2. In **Collection**, select specimens: tick them, Ctrl-click (Command on a Mac),
+   Shift-click for a range, or **Select all**. The selection is kept while you search.
+3. **Print labels…**: choose the design, a pre-cut label sheet or plain paper, the
+   page size, margins and spacing (standard or your own), then print or save a PDF.
+
+Missing values are left blank. Print one page on plain paper and hold it against a
+label sheet before using the sheet; print a saved PDF at actual size (100%).
 
 ## Develop
 

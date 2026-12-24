@@ -48,14 +48,19 @@ Paths are under `lib/src/`; tests are under `test/` in the matching folder.
 
 | To change | Look in | Tests |
 | --- | --- | --- |
-| Specimen fields, labels, columns | `domain/specimen_field.dart` | `domain/domain_test` |
+| Specimen fields, default labels, columns | `domain/specimen_field.dart` | `domain/domain_test` |
 | Which fields a type shows, and where | `ui/specimen/specimen_form_layout.dart` | `ui/specimen_tab_test` |
+| Labels, hidden fields, lists of values: storage | `domain/configuration.dart`, `data/configuration_repository.dart` | `data/configuration_test` |
+| Configuration window | `ui/configuration/` | `ui/configuration_test` |
 | Input kind per field (text, autocomplete, dropdown, date) | `ui/specimen/specimen_form.dart` `_FieldInput` | `ui/specimen_tab_test` |
 | New/Dup/Edit/Apply/Cancel/Delete logic | `ui/specimen/specimen_controller.dart` | `ui/specimen_tab_test` |
 | Specimen buttons, record slider, prompts | `ui/specimen/specimen_tab.dart` | `ui/specimen_tab_test` |
 | Required fields, amounts, dates | `domain/specimen_validator.dart` | `domain/domain_test` |
 | Specimen save/find/list, table columns (`CollectionColumn`), sequence number | `data/specimen_repository.dart` | `data/repositories_test` |
-| Autocomplete and dropdown values, collection title | `data/lookup_repository.dart` | `data/repositories_test` |
+| Label design, sheet sizes, what a field prints | `domain/label_design.dart`, `label_sheet.dart`, `label_content.dart` | `domain/label_test` |
+| Label fonts, text fitting, PDF | `labels/` | `data/label_repository_test`, `domain/label_test` |
+| Label designer, print window, printing | `ui/labels/` (`label_output.dart` calls `printing`) | `ui/labels_test` |
+| Autocomplete values, periods, collection title | `data/lookup_repository.dart` | `data/repositories_test` |
 | Nations, states, places | `data/location_repository.dart` | `data/repositories_test` |
 | Mineral list | `data/mineral_repository.dart`, `ui/minerals/` | `ui/tables_test` |
 | Collection tab | `ui/collection/collection_tab.dart` | `ui/tables_test` |
@@ -79,7 +84,8 @@ drop and recreate `specimen_view` and `specimen_search_source` (SQLite fixes the
 view's `s.*` columns only when it is created), and, to make the field searchable,
 trigger `specimens_fts_update`, then refill `specimen_fts`. (2) `SpecimenField`
 value. (3) `specimen_form_layout.dart`. (4) If not plain text, `_FieldInput` (and
-`LookupRepository`). (5) Optionally `CollectionColumn`. (6) The expected fields in
+`LookupRepository`). Fields that can have a list go in `Configuration.listFields`
+(and `ConfigurationRepository.listKeys`). (5) Optionally `CollectionColumn`. (6) The expected fields in
 `specimen_tab_test`. Loading and saving then work without more code.
 
 **Add a specimen type.** Follow the last paragraph of `README.md`; a new side
@@ -99,6 +105,16 @@ file, then run the full report.
   the sequence number.
 - `Cust1`–`Cust10`, `Dimension` (= mass), `Mine` (= place) and `AcqLoc` (= from)
   are old column names; `SpecimenField` maps them.
+- Show a field's label with `Configuration.labelOf`, never `field.label`, and skip it
+  unless `isShown`. A field with a non-empty list is a dropdown, whatever it is.
+- Labels and hidden fields are `config_data` rows (`FieldLabel`, `FieldHidden`) by
+  column name. SASKlithic's `SpecLbl`, `SpecFieldVis` and `SpecList` are not used.
+- Label measurements are millimetres; type sizes are points. The designer and the
+  PDF both lay out text with `LabelFonts.fit`; keep it so, or they will differ.
+  Fonts are bundled in `assets/fonts`; a new one needs a `LabelFont` value.
+- Label designs and print settings are `config_data` rows (`LabelDesign`,
+  `LabelSettings`) holding JSON; a new property must be optional when read.
+- Widget tests that open a label window need `setUpAll(LabelFonts.load)`.
 - Schema version is `user_version`: SASKlithic uses 3, this app 100 and up. That
   is how original files are recognised and refused.
 - Specimen values are all text, `''` when blank. `Specimen` is immutable.
@@ -125,6 +141,9 @@ In the same change as any update to the app, before finishing:
 
 ### Recent changes
 
+- 2026-12-24: label designer, selecting several specimens, printing label sheets
+  (`pdf`, `printing`; no schema change).
+- 2026-12-24: Configuration window (labels, shown fields, lists; no schema change).
 - 2026-12-24: macOS app (`macos/`) and *Mac release* GitHub action.
 - 2026-12-24: sequence numbers (schema 101), default specimen number, New
   database, this guide.

@@ -2,6 +2,7 @@ import '../domain/specimen.dart';
 import '../domain/specimen_field.dart';
 import '../domain/specimen_type.dart';
 import 'app_database.dart';
+import 'configuration_repository.dart';
 
 /// An entry of the geologic time table.
 typedef GeologicTime = ({int index, String name, String rank});
@@ -14,27 +15,6 @@ class LookupRepository {
 
   static const _limit = 50;
 
-  /// `config_data` keys for the fields that take their values from there.
-  static const configKeys = {
-    SpecimenField.sizeClass: 'SizeClass',
-    SpecimenField.acquiredBy: 'AcquiredBy',
-    SpecimenField.status: 'Status',
-    SpecimenField.condition: 'Condition',
-    SpecimenField.color: 'Color',
-    SpecimenField.form: 'Form',
-  };
-
-  /// The values configured under [key], in order, without the "-" placeholder.
-  List<String> configValues(String key) => [
-    for (final row in _database.raw.select(
-      'SELECT config_value FROM config_data WHERE config_key = ? '
-      "AND config_arg = 'value' AND config_value NOT IN ('', '-') "
-      'ORDER BY config_index',
-      [key],
-    ))
-      row['config_value'] as String,
-  ];
-
   List<GeologicTime> geologicTimes() => [
     for (final row in _database.raw.select(
       'SELECT time_index, stratigraphy, time_rank FROM geologic_time '
@@ -46,6 +26,11 @@ class LookupRepository {
         rank: row['time_rank'] as String,
       ),
   ];
+
+  /// Names of the geologic times by index, as specimens store them.
+  Map<String, String> periodNames() => {
+    for (final time in geologicTimes()) '${time.index}': time.name,
+  };
 
   /// Suggestions for [field] matching [query], given the rest of the [context]
   /// being edited. Those starting with [query] come first.
@@ -84,7 +69,7 @@ class LookupRepository {
         "WHERE config_key = ?1 AND config_arg = 'value' "
         'UNION ALL SELECT ${field.column}, 1 FROM specimens',
         query,
-        [configKeys[field]],
+        [ConfigurationRepository.listKeys[field]],
       ),
       _ => const [],
     };

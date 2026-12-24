@@ -19,16 +19,6 @@ List<FormSection> formLayoutFor(SpecimenType type) => [
   _acquisition,
 ];
 
-/// The label of [field], which for the name depends on the type.
-String fieldLabel(SpecimenField field, SpecimenType type) =>
-    field != SpecimenField.name
-    ? field.label
-    : switch (type) {
-        SpecimenType.mineral => 'Mineral',
-        SpecimenType.rock => 'Rock',
-        SpecimenType.fossil => 'Common name',
-      };
-
 const _identification = {
   SpecimenType.mineral: [
     [SpecimenField.specId, SpecimenField.name],

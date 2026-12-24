@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/collection_store.dart';
+import '../labels/label_fonts.dart';
 import 'collection/collection_tab.dart';
 import 'common/dialogs.dart';
+import 'configuration/configuration_dialog.dart';
+import 'labels/label_designer.dart';
+import 'labels/label_output.dart';
+import 'labels/label_print_dialog.dart';
 import 'minerals/minerals_tab.dart';
 import 'specimen/photo_panel.dart';
 import 'specimen/specimen_controller.dart';
@@ -18,6 +23,7 @@ class HomePage extends StatefulWidget {
     required this.onImportDatabase,
     required this.onExit,
     this.photoPicker = pickPhotos,
+    this.labelOutput = const SystemLabelOutput(),
   });
 
   final CollectionStore store;
@@ -26,6 +32,7 @@ class HomePage extends StatefulWidget {
   final VoidCallback onImportDatabase;
   final VoidCallback onExit;
   final PhotoPicker photoPicker;
+  final LabelOutput labelOutput;
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -40,6 +47,7 @@ class HomePageState extends State<HomePage>
     widget.store,
     onChanged: () => setState(() => _revision++),
   );
+  final _collection = GlobalKey<CollectionTabState>();
   int _revision = 0;
 
   @override
@@ -99,6 +107,53 @@ class HomePageState extends State<HomePage>
     setState(() => widget.store.lookups.setCollectionOwner(owner));
   }
 
+  Future<void> _designLabels() async {
+    final fonts = await LabelFonts.load();
+    if (!mounted) return;
+    await showLabelDesigner(
+      context,
+      store: widget.store,
+      fonts: fonts,
+      sample: _specimen.shown,
+      name: widget.store.labels.settings.design,
+    );
+  }
+
+  Future<void> _printLabels(List<int> specNums) async {
+    final specimens = [
+      for (final specNum in specNums) ?widget.store.specimens.find(specNum),
+    ];
+    if (specimens.isEmpty) return;
+    final fonts = await LabelFonts.load();
+    if (!mounted) return;
+    await showLabelPrintDialog(
+      context,
+      store: widget.store,
+      fonts: fonts,
+      specimens: specimens,
+      output: widget.labelOutput,
+    );
+  }
+
+  void _printSelected() {
+    final selected = _collection.currentState?.selectedSpecNums() ?? const [];
+    if (selected.isNotEmpty) {
+      _printLabels(selected);
+      return;
+    }
+    _tabController.animateTo(1);
+    showMessage(context, 'Select the specimens first, then print labels');
+  }
+
+  Future<void> _configure() async {
+    final changed = await showConfigurationDialog(
+      context,
+      widget.store.configuration.current,
+    );
+    if (changed == null || !mounted) return;
+    setState(() => widget.store.configuration.save(changed));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Column(
@@ -136,7 +191,10 @@ class HomePageState extends State<HomePage>
               ),
               _KeepAlive(
                 child: CollectionTab(
+                  key: _collection,
+                  onPrintLabels: _printLabels,
                   repository: widget.store.specimens,
+                  configuration: widget.store.configuration.current,
                   revision: _revision,
                   onOpen: _open,
                   onFlagsChanged: _specimen.refresh,
@@ -189,6 +247,23 @@ class HomePageState extends State<HomePage>
       ),
       SubmenuButton(
         menuChildren: [
+          MenuItemButton(
+            onPressed: _designLabels,
+            child: const Text('Design labels…'),
+          ),
+          MenuItemButton(
+            onPressed: _printSelected,
+            child: const Text('Print labels for selected specimens…'),
+          ),
+        ],
+        child: const Text('Labels'),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            onPressed: _configure,
+            child: const Text('Configuration…'),
+          ),
           MenuItemButton(
             onPressed: _nameCollection,
             child: const Text('Name the collection…'),

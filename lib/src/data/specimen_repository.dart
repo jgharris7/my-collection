@@ -54,6 +54,11 @@ enum CollectionColumn {
   final String label;
   final double width;
   final bool numeric;
+
+  /// The specimen field shown in this column, if it is one.
+  SpecimenField? get field => this == period
+      ? SpecimenField.period
+      : SpecimenField.values.where((f) => f.column == column).firstOrNull;
 }
 
 /// A row of the collection table.

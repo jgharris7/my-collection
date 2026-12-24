@@ -1,5 +1,9 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// How a click changes which rows are selected.
+enum RowClick { only, toggle, range }
 
 class GridColumn {
   const GridColumn({required this.label, required this.width});
@@ -12,6 +16,9 @@ class GridColumn {
 ///
 /// Click a header to sort, drag its right edge to resize, click a row to
 /// select it, and double-click to open it. Sorting is done by the owner.
+///
+/// With [isMarked] several rows can be selected: Ctrl-click (Command on a Mac)
+/// or the checkbox adds a row, and Shift-click a range.
 class DataGrid extends StatefulWidget {
   const DataGrid({
     super.key,
@@ -24,6 +31,7 @@ class DataGrid extends StatefulWidget {
     this.cellBuilder,
     this.selectedRow,
     this.onSelect,
+    this.isMarked,
     this.onOpen,
   });
 
@@ -37,12 +45,20 @@ class DataGrid extends StatefulWidget {
   final bool ascending;
   final ValueChanged<int> onSort;
   final int? selectedRow;
-  final ValueChanged<int>? onSelect;
+  final void Function(int row, RowClick click)? onSelect;
+
+  /// Whether a row is among the selected ones. If null, only one row can be
+  /// selected.
+  final bool Function(int row)? isMarked;
   final ValueChanged<int>? onOpen;
 
   static const rowHeight = 28.0;
   static const headerHeight = 34.0;
   static const _numberWidth = 56.0;
+  static const _checkboxWidth = 30.0;
+
+  double get _gutterWidth =>
+      _numberWidth + (isMarked == null ? 0 : _checkboxWidth);
 
   @override
   State<DataGrid> createState() => _DataGridState();
@@ -51,11 +67,19 @@ class DataGrid extends StatefulWidget {
 class _DataGridState extends State<DataGrid> {
   final _horizontal = ScrollController();
   final _vertical = ScrollController();
-  late final _widths = [for (final column in widget.columns) column.width];
+  late var _widths = _defaultWidths();
+
+  List<double> _defaultWidths() => [
+    for (final column in widget.columns) column.width,
+  ];
 
   @override
   void didUpdateWidget(DataGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A field was hidden or shown.
+    if (widget.columns.length != oldWidget.columns.length) {
+      _widths = _defaultWidths();
+    }
     final row = widget.selectedRow;
     if (row != null && row != oldWidget.selectedRow) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(row));
@@ -89,7 +113,7 @@ class _DataGridState extends State<DataGrid> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final content = _widths.fold(DataGrid._numberWidth, (a, b) => a + b);
+      final content = _widths.fold(widget._gutterWidth, (a, b) => a + b);
       final width = content > constraints.maxWidth
           ? content
           : constraints.maxWidth;
@@ -138,7 +162,7 @@ class _DataGridState extends State<DataGrid> {
       color: theme.colorScheme.surfaceContainerHigh,
       child: Row(
         children: [
-          const SizedBox(width: DataGrid._numberWidth),
+          SizedBox(width: widget._gutterWidth),
           for (final (index, column) in widget.columns.indexed)
             SizedBox(
               width: _widths[index],
@@ -196,53 +220,85 @@ class _DataGridState extends State<DataGrid> {
     );
   }
 
+  RowClick get _click {
+    final keyboard = HardwareKeyboard.instance;
+    if (widget.isMarked == null) return RowClick.only;
+    if (keyboard.isShiftPressed) return RowClick.range;
+    return keyboard.isControlPressed || keyboard.isMetaPressed
+        ? RowClick.toggle
+        : RowClick.only;
+  }
+
   Widget _row(BuildContext context, int row) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final border = BorderSide(color: colors.outlineVariant, width: 0.5);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onDoubleTap: widget.onOpen == null ? null : () => widget.onOpen!(row),
-      // A listener selects at once; a tap would wait to rule out a double-click.
-      child: Listener(
-        onPointerDown: (_) => widget.onSelect?.call(row),
-        child: Container(
-          color: row == widget.selectedRow
-              ? colors.primaryContainer
-              : row.isOdd
-              ? colors.surfaceContainerLow
-              : colors.surface,
-          child: Row(
-            children: [
-              Container(
-                width: DataGrid._numberWidth,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.centerRight,
-                child: Text('${row + 1}', style: theme.textTheme.labelSmall),
-              ),
-              for (var column = 0; column < widget.columns.length; column++)
-                Container(
-                  width: _widths[column],
-                  height: DataGrid.rowHeight,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  alignment: Alignment.centerLeft,
-                  decoration: BoxDecoration(
-                    border: Border(left: border, bottom: border),
-                  ),
-                  child:
-                      widget.cellBuilder?.call(row, column) ??
-                      Text(
-                        // One line only, however long the notes are.
-                        widget.cellText(row, column).replaceAll('\n', ' '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
-                      ),
+    final marked = widget.isMarked?.call(row) ?? row == widget.selectedRow;
+    return Container(
+      color: marked
+          ? colors.primaryContainer
+          : row.isOdd
+          ? colors.surfaceContainerLow
+          : colors.surface,
+      child: Row(
+        children: [
+          if (widget.isMarked != null)
+            SizedBox(
+              width: DataGrid._checkboxWidth,
+              child: Checkbox(
+                visualDensity: VisualDensity.compact,
+                value: marked,
+                semanticLabel: 'Select row ${row + 1}',
+                onChanged: (_) => widget.onSelect?.call(
+                  row,
+                  _click == RowClick.range ? RowClick.range : RowClick.toggle,
                 ),
-            ],
+              ),
+            ),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onDoubleTap: widget.onOpen == null
+                  ? null
+                  : () => widget.onOpen!(row),
+              // A listener selects at once; a tap would wait to rule out a
+              // double-click.
+              child: Listener(
+                onPointerDown: (_) => widget.onSelect?.call(row, _click),
+                child: Row(children: _cells(row, theme, border)),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
+
+  List<Widget> _cells(int row, ThemeData theme, BorderSide border) => [
+    Container(
+      width: DataGrid._numberWidth,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.centerRight,
+      child: Text('${row + 1}', style: theme.textTheme.labelSmall),
+    ),
+    for (var column = 0; column < widget.columns.length; column++)
+      Container(
+        width: _widths[column],
+        height: DataGrid.rowHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          border: Border(left: border, bottom: border),
+        ),
+        child:
+            widget.cellBuilder?.call(row, column) ??
+            Text(
+              // One line only, however long the notes are.
+              widget.cellText(row, column).replaceAll('\n', ' '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
+      ),
+  ];
 }

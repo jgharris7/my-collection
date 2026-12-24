@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/lookup_repository.dart';
 import '../../domain/associations.dart';
+import '../../domain/configuration.dart';
 import '../../domain/specimen.dart';
 import '../../domain/specimen_field.dart';
 import '../../domain/specimen_type.dart';
@@ -20,6 +21,19 @@ class SpecimenForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final specimen = controller.shown!;
+    final configuration = controller.store.configuration.current;
+    final sections = [
+      for (final section in formLayoutFor(specimen.type))
+        (
+          title: section.title,
+          rows: [
+            for (final row in section.rows)
+              if (row.where(configuration.isShown).toList() case final shown
+                  when shown.isNotEmpty)
+                shown,
+          ],
+        ),
+    ];
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,25 +50,26 @@ class SpecimenForm extends StatelessWidget {
               Text('Sequence no. ${controller.sequenceNumber}'),
             ],
           ),
-          for (final section in formLayoutFor(specimen.type))
-            _Section(
-              title: section.title,
-              children: [
-                for (final row in section.rows)
-                  _FieldRow(
-                    stacked: constraints.maxWidth < _narrowWidth,
-                    children: [
-                      for (final field in row)
-                        _FieldInput(
-                          key: ValueKey(field),
-                          field: field,
-                          specimen: specimen,
-                          controller: controller,
-                        ),
-                    ],
-                  ),
-              ],
-            ),
+          for (final section in sections)
+            if (section.rows.isNotEmpty)
+              _Section(
+                title: section.title,
+                children: [
+                  for (final row in section.rows)
+                    _FieldRow(
+                      stacked: constraints.maxWidth < _narrowWidth,
+                      children: [
+                        for (final field in row)
+                          _FieldInput(
+                            key: ValueKey(field),
+                            field: field,
+                            specimen: specimen,
+                            controller: controller,
+                          ),
+                      ],
+                    ),
+                ],
+              ),
         ],
       ),
     );
@@ -153,19 +168,14 @@ class _FieldInput extends StatelessWidget {
   final Specimen specimen;
   final SpecimenController controller;
 
+  Configuration get _configuration => controller.store.configuration.current;
   LookupRepository get _lookups => controller.store.lookups;
-  String get _label => fieldLabel(field, specimen.type);
+  String get _label => _configuration.labelOf(field, specimen.type);
 
   @override
   Widget build(BuildContext context) => switch (field) {
-    SpecimenField.sizeClass ||
-    SpecimenField.condition ||
-    SpecimenField.acquiredBy ||
-    SpecimenField.status => _dropdown({
-      for (final value in _lookups.configValues(
-        LookupRepository.configKeys[field]!,
-      ))
-        value: value,
+    _ when _configuration.listOf(field).isNotEmpty => _dropdown({
+      for (final value in _configuration.listOf(field)) value: value,
     }),
     SpecimenField.period => _dropdown({
       for (final time in _lookups.geologicTimes())
@@ -222,6 +232,9 @@ class _FieldInput extends StatelessWidget {
   Widget _associations() {
     final parts = splitAssociations(specimen[field]);
     return _AssociationFields(
+      label: _configuration.labels[field] == null
+          ? 'Associated mineral'
+          : _label,
       parts: parts,
       revision: controller.formRevision,
       enabled: controller.isEditing,
@@ -234,6 +247,7 @@ class _FieldInput extends StatelessWidget {
 /// Three autocomplete fields that are stored as one list.
 class _AssociationFields extends StatefulWidget {
   const _AssociationFields({
+    required this.label,
     required this.parts,
     required this.revision,
     required this.enabled,
@@ -241,6 +255,7 @@ class _AssociationFields extends StatefulWidget {
     required this.onChanged,
   });
 
+  final String label;
   final List<String> parts;
   final int revision;
   final bool enabled;
@@ -270,7 +285,7 @@ class _AssociationFieldsState extends State<_AssociationFields> {
         if (i > 0) const SizedBox(width: 10),
         Expanded(
           child: ValueTextField(
-            label: 'Associated mineral ${i + 1}',
+            label: '${widget.label} ${i + 1}',
             value: _parts[i],
             revision: widget.revision,
             enabled: widget.enabled,

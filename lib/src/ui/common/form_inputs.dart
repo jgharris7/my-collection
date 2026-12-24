@@ -158,6 +158,7 @@ class ValueDropdown extends StatelessWidget {
     required this.onChanged,
     this.enabled = true,
     this.error,
+    this.allowBlank = true,
   });
 
   final String label;
@@ -167,12 +168,15 @@ class ValueDropdown extends StatelessWidget {
   final bool enabled;
   final String? error;
 
+  /// Whether nothing may be chosen.
+  final bool allowBlank;
+
   @override
   Widget build(BuildContext context) {
     // SASKlithic stored "-" when nothing was chosen.
     final selected = value == '-' ? '' : value;
     final entries = {
-      '': '',
+      if (allowBlank || selected.isEmpty) '': '',
       ...items,
       if (selected.isNotEmpty && !items.containsKey(selected))
         selected: selected,

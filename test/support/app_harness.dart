@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_collection/src/ui/home_page.dart';
+import 'package:my_collection/src/ui/labels/label_output.dart';
 
 import 'legacy_fixture.dart';
 
@@ -9,6 +10,7 @@ Future<void> pumpHome(
   WidgetTester tester,
   TestCollection collection, {
   List<String> photosToPick = const [],
+  LabelOutput labelOutput = const SystemLabelOutput(),
 }) async {
   tester.view
     ..physicalSize = const Size(1600, 1300)
@@ -23,6 +25,7 @@ Future<void> pumpHome(
         onImportDatabase: () {},
         onExit: () {},
         photoPicker: () async => photosToPick,
+        labelOutput: labelOutput,
       ),
     ),
   );

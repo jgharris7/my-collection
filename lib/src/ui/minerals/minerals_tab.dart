@@ -126,7 +126,7 @@ class _MineralsTabState extends State<MineralsTab> {
               _reload();
             }),
             selectedRow: selectedRow,
-            onSelect: (row) => setState(() => _selected = _minerals[row].id),
+            onSelect: (row, _) => setState(() => _selected = _minerals[row].id),
             onOpen: (row) => _edit(_minerals[row]),
           ),
         ),

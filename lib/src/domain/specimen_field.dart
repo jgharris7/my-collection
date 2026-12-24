@@ -4,7 +4,8 @@ enum FieldTable { specimens, geology, fossil }
 /// Every editable attribute of a specimen, with its database column and label.
 ///
 /// `Cust1`..`Cust10` are the custom columns of the original SASKlithic
-/// database; their labels come from its `SpecLbl` configuration.
+/// database; their default labels come from its `SpecLbl` configuration. The
+/// user can change every label: show the one from `Configuration.labelOf`.
 enum SpecimenField {
   specId('SpecId', 'Specimen number'),
   name('Name', 'Name'),

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/configuration.dart';
 import '../../domain/specimen_field.dart';
 import '../../domain/specimen_type.dart';
 import '../common/dialogs.dart';
@@ -159,8 +160,10 @@ class _SpecimenTabState extends State<SpecimenTab> {
           children: [
             SpecimenForm(controller: _controller),
             SizedBox(height: 260, child: photos),
-            const SizedBox(height: 10),
-            SizedBox(height: 180, child: _notes()),
+            if (_showNotes) ...[
+              const SizedBox(height: 10),
+              SizedBox(height: 180, child: _notes()),
+            ],
           ],
         ),
       );
@@ -185,8 +188,10 @@ class _SpecimenTabState extends State<SpecimenTab> {
           child: Column(
             children: [
               Expanded(flex: 3, child: photos),
-              const SizedBox(height: 14),
-              Expanded(flex: 2, child: _notes()),
+              if (_showNotes) ...[
+                const SizedBox(height: 14),
+                Expanded(flex: 2, child: _notes()),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -206,8 +211,11 @@ class _SpecimenTabState extends State<SpecimenTab> {
     );
   }
 
+  Configuration get _configuration => _controller.store.configuration.current;
+  bool get _showNotes => _configuration.isShown(SpecimenField.notes);
+
   Widget _notes() => ValueTextField(
-    label: SpecimenField.notes.label,
+    label: _configuration.labelOf(SpecimenField.notes),
     value: _controller.shown![SpecimenField.notes],
     revision: _controller.formRevision,
     enabled: _controller.isEditing,

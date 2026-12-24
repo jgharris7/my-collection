@@ -40,6 +40,9 @@ dependencies:
   path_provider: ^2.1.7
   file_selector: ^1.1.0
   meta: ^1.19.0
+  # Label sheets: PDF pages, and the print dialog of every platform.
+  pdf: ^3.14.0
+  printing: ^6.0.0
 
 dev_dependencies:
   flutter_test:
@@ -67,6 +70,7 @@ flutter:
 
   assets:
     - assets/empty_collection.db
+    - assets/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

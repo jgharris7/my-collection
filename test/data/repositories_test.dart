@@ -382,18 +382,6 @@ void main() {
   });
 
   group('Dropdown values', () {
-    test('come from config_data in order, without size or placeholder', () {
-      expect(store.lookups.configValues('SizeClass'), [
-        'Thumbnail',
-        'Miniature',
-        'Cabinet',
-      ]);
-      expect(store.lookups.configValues('AcquiredBy'), [
-        'Self Collected',
-        'Purchase',
-      ]);
-    });
-
     test('periods come from geologic_time', () {
       expect(store.lookups.geologicTimes().map((t) => t.name), [
         'Phanerozoic',
