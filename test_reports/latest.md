@@ -1,33 +1,34 @@
 # Test report
 
-Run: 2026-12-24T09:44:01
+Run: 2026-12-24T13:29:18
 
-**109 passed, 0 failed, 0 skipped**
+**110 passed, 0 failed, 1 skipped**
 
 | Feature | Result | Tests |
 | --- | --- | --- |
-| New database | PASSED | 3 of 3 |
+| Mac release | PASSED | 2 of 2 |
 | Import into a new copy | PASSED | 7 of 7 |
+| Existing photos | PASSED | 1 of 1 |
+| Specimen form layout | PASSED | 3 of 3 |
+| New database | PASSED | 3 of 3 |
 | Database upgrade | PASSED | 1 of 1 |
+| Import of the real database | SKIPPED | 1 of 1 |
 | Month and year dates | PASSED | 4 of 4 |
 | Associated minerals | PASSED | 2 of 2 |
 | Legacy formatted text | PASSED | 3 of 3 |
 | Validation | PASSED | 4 of 4 |
 | Specimen storage | PASSED | 6 of 6 |
-| Existing photos | PASSED | 1 of 1 |
 | Sequence number | PASSED | 4 of 4 |
-| Specimen form layout | PASSED | 3 of 3 |
 | Unique specimen number | PASSED | 3 of 3 |
-| Import of the real database | PASSED | 1 of 1 |
 | Collection table | PASSED | 5 of 5 |
+| Creating a database in the app | PASSED | 3 of 3 |
 | Full-text search | PASSED | 4 of 4 |
 | Autocomplete | PASSED | 9 of 9 |
-| Creating a database in the app | PASSED | 3 of 3 |
-| Dropdown values | PASSED | 3 of 3 |
 | Browsing specimens | PASSED | 4 of 4 |
+| Dropdown values | PASSED | 3 of 3 |
 | New places | PASSED | 4 of 4 |
-| Collection tab | PASSED | 7 of 7 |
 | Mineral table | PASSED | 4 of 4 |
+| Collection tab | PASSED | 7 of 7 |
 | Photo links | PASSED | 1 of 1 |
 | Settings | PASSED | 1 of 1 |
 | Editing specimens | PASSED | 8 of 8 |
@@ -38,11 +39,10 @@ Run: 2026-12-24T09:44:01
 | Photos of a specimen | PASSED | 1 of 1 |
 | Label data | PASSED | 1 of 1 |
 
-## New database
+## Mac release
 
-- PASSED: has no specimens or places, but has the reference tables
-- PASSED: numbers specimens from 1
-- PASSED: never replaces an existing file
+- PASSED: is named My Collection
+- PASSED: is not sandboxed
 
 ## Import into a new copy
 
@@ -54,9 +54,29 @@ Run: 2026-12-24T09:44:01
 - PASSED: explains duplicate specimen numbers
 - PASSED: converts existing data
 
+## Existing photos
+
+- PASSED: are linked by record number, skipping sync duplicates
+
+## Specimen form layout
+
+- PASSED: has every specified mineral field once
+- PASSED: has every specified rock field once
+- PASSED: has every specified fossil field once
+
+## New database
+
+- PASSED: has no specimens or places, but has the reference tables
+- PASSED: numbers specimens from 1
+- PASSED: never replaces an existing file
+
 ## Database upgrade
 
 - PASSED: from version 100 adds sequence numbers and keeps specimens
+
+## Import of the real database
+
+- SKIPPED: keeps every specimen and every value
 
 ## Month and year dates
 
@@ -92,10 +112,6 @@ Run: 2026-12-24T09:44:01
 - PASSED: changing the type keeps values the new type does not show
 - PASSED: deletes a specimen with its details and photo links
 
-## Existing photos
-
-- PASSED: are linked by record number, skipping sync duplicates
-
 ## Sequence number
 
 - PASSED: goes up by one with each specimen added
@@ -103,21 +119,11 @@ Run: 2026-12-24T09:44:01
 - PASSED: is not reused after the newest specimen is deleted
 - PASSED: is not used up when saving fails
 
-## Specimen form layout
-
-- PASSED: has every specified mineral field once
-- PASSED: has every specified rock field once
-- PASSED: has every specified fossil field once
-
 ## Unique specimen number
 
 - PASSED: is enforced across all types, ignoring case
 - PASSED: allows a specimen to keep its own number
 - PASSED: finds by exact number first, then by prefix
-
-## Import of the real database
-
-- PASSED: keeps every specimen and every value
 
 ## Collection table
 
@@ -126,6 +132,12 @@ Run: 2026-12-24T09:44:01
 - PASSED: puts blanks last in both directions
 - PASSED: filters by type and flag
 - PASSED: sets and clears flags
+
+## Creating a database in the app
+
+- PASSED: works from the welcome page, and is remembered
+- PASSED: works from the File menu
+- PASSED: does nothing if cancelled, and explains a failure
 
 ## Full-text search
 
@@ -146,18 +158,6 @@ Run: 2026-12-24T09:44:01
 - PASSED: places in the chosen state come first
 - PASSED: treats wildcards as plain text
 
-## Creating a database in the app
-
-- PASSED: works from the welcome page, and is remembered
-- PASSED: works from the File menu
-- PASSED: does nothing if cancelled, and explains a failure
-
-## Dropdown values
-
-- PASSED: come from config_data in order, without size or placeholder
-- PASSED: periods come from geologic_time
-- PASSED: the collection owner is remembered
-
 ## Browsing specimens
 
 - PASSED: shows a record and moves between records
@@ -165,12 +165,25 @@ Run: 2026-12-24T09:44:01
 - PASSED: fields are read-only until Edit
 - PASSED: also fits a small window
 
+## Dropdown values
+
+- PASSED: come from config_data in order, without size or placeholder
+- PASSED: periods come from geologic_time
+- PASSED: the collection owner is remembered
+
 ## New places
 
 - PASSED: are added with nation, state, city and county
 - PASSED: are not added when a known place already covers the entry
 - PASSED: nations and states can be added
 - PASSED: a known place supplies its state, city and county
+
+## Mineral table
+
+- PASSED: sorts by every column
+- PASSED: adds, edits, searches and deletes
+- PASSED: search lists names that start with the text first
+- PASSED: counts the specimens that use a name
 
 ## Collection tab
 
@@ -181,13 +194,6 @@ Run: 2026-12-24T09:44:01
 - PASSED: shows an edit made in the Specimen tab
 - PASSED: toggles, sets and clears flags
 - PASSED: a flag survives a later edit
-
-## Mineral table
-
-- PASSED: sorts by every column
-- PASSED: adds, edits, searches and deletes
-- PASSED: search lists names that start with the text first
-- PASSED: counts the specimens that use a name
 
 ## Photo links
 

@@ -1,12 +1,18 @@
 # My Collection
 
 A desktop app for a collection of minerals, rocks and fossils, built from
-[docs/specs.md](docs/specs.md) with Flutter, SQLite and FTS5. It runs on Windows;
-the same code is meant to be extended to Mac, iPhone and Android later.
+[docs/specs.md](docs/specs.md) with Flutter, SQLite and FTS5. It runs on Windows and macOS;
+the same code is meant to be extended to iPhone and Android later.
 
 ## Use
 
-Run `build\windows\x64\runner\Release\my_collection.exe`. The first time, choose one of
+On Windows run `build\windows\x64\runner\Release\my_collection.exe`. On a Mac
+unzip `My-Collection-macOS.zip` (from the *Mac release* GitHub action) and move
+**My Collection** to Applications. The app is not signed by Apple, so the first
+time Control-click it and choose **Open**, or run
+`xattr -dr com.apple.quarantine "/Applications/My Collection.app"`.
+
+The first time, choose one of
 
 - **Import SASKlithic database…** to make a new copy of an original database;
 - **Open a My Collection database…** to use a copy made earlier; or
@@ -28,14 +34,25 @@ it is not in the list. Double-click a row in Collection to open it.
 
 ## Develop
 
-Needs the Flutter SDK and Visual Studio 2022 Build Tools (C++ workload).
+Needs the Flutter SDK, plus Visual Studio 2022 Build Tools (C++ workload) on
+Windows or Xcode on a Mac. On a Mac, after installing Xcode from the App Store,
+run once in Terminal:
+
+```sh
+sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -license accept
+sudo xcodebuild -runFirstLaunch
+brew install cocoapods
+```
 
 | Task | Command |
 | --- | --- |
-| Run | `flutter run -d windows` |
-| Build | `flutter build windows --release` |
+| Run | `flutter run -d windows` or `flutter run -d macos` |
+| Build for Windows | `flutter build windows --release` |
+| Build for Mac | `flutter build macos --release` → `build/macos/Build/Products/Release/My Collection.app` |
+| Build for Mac without Xcode | run the *Mac release* action on GitHub, or push a tag `v*` |
 | All tests, with a report per feature | `dart run tool/test_report.dart` |
-| End-to-end test of the real app | `flutter test integration_test -d windows` |
+| End-to-end test of the real app | `flutter test integration_test -d windows` (or `-d macos`) |
 | Import from the command line | `dart run tool/import_legacy.dart <old.db> <new.db>` |
 | Rebuild the starting data of new databases | `dart run tool/build_template.dart <my_collection.db>` |
 

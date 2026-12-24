@@ -1,12 +1,12 @@
 # Guide for AI agents
 
-Windows desktop app (Flutter + SQLite/FTS5) for a mineral, rock and fossil
+Windows and macOS desktop app (Flutter + SQLite/FTS5) for a mineral, rock and fossil
 collection. Read this first, then open **only** the files the task table names.
 
 ## Save tokens
 
 - Don't read whole folders, `docs/*.png`, `docs/*.pdf`, `pubspec.lock`,
-  `windows/`, `build/`, `data/` or `assets/`. Search with grep, then read ranges.
+  `windows/`, `macos/`, `build/`, `data/` or `assets/`. Search with grep, then read ranges.
 - `docs/specs.md` is the original request; read it only for a scope question.
 - Run one test file while working, and the full report once at the end. The
   report prints a summary; read `test_reports/latest.md` only if something failed:
@@ -23,13 +23,13 @@ collection. Read this first, then open **only** the files the task table names.
   report. If tests still fail after 5 rounds of fixes, stop and report the error.
 - Layers: `ui` → `data` → `domain`. Domain does no I/O; SQL is only in `data`.
 - This repository may be public. Never write a real user name, email address or home
-  folder in a file: use `%USERPROFILE%` (Windows) or `$HOME` (Git Bash).
+  folder in a file: use `%USERPROFILE%` (Windows) or `$HOME` (Git Bash, Mac).
 - Commit only when asked. Do not commit `data/` or anything holding user records.
 
 ## Commands
 
-Flutter is at `%USERPROFILE%\flutter\bin`, not on PATH. In Git Bash first run
-`export PATH="$HOME/flutter/bin:$PATH"`.
+Flutter is at `%USERPROFILE%\flutter\bin` (Windows) or `$HOME/flutter/bin` (Mac),
+not on PATH. In Git Bash or zsh first run `export PATH="$HOME/flutter/bin:$PATH"`.
 
 | Purpose | Command |
 | --- | --- |
@@ -37,7 +37,7 @@ Flutter is at `%USERPROFILE%\flutter\bin`, not on PATH. In Git Bash first run
 | All tests + report (~20 s) | `dart run tool/test_report.dart` |
 | Format and check | `dart format lib test tool integration_test && flutter analyze` |
 | End-to-end test | `flutter test integration_test -d windows` |
-| Release build | `flutter build windows --release` |
+| Release build | `flutter build windows --release` / `flutter build macos --release` (needs Xcode) |
 
 Set `LEGACY_DB` to a *copy* of the SASKlithic file to include the real-import
 test. The release build fails if the app is running; ask the user to close it.
@@ -66,6 +66,8 @@ Paths are under `lib/src/`; tests are under `test/` in the matching folder.
 | Schema, triggers, search index | `data/migrations.dart` | `data/new_database_test` |
 | Creating a database | `data/new_database.dart` | `data/new_database_test` |
 | Importing SASKlithic | `data/legacy_importer.dart` | `data/import_test` |
+| Mac name, bundle id, entitlements | `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner/*.entitlements` | `platform/macos_test` |
+| Mac release build (CI) | `.github/workflows/macos-release.yml` | — |
 
 Test helpers: `support/legacy_fixture.dart` (`TestCollection`: records 1, 2, 5)
 and `support/app_harness.dart` (`pumpHome`, `press`, `enter`, `fieldText`).
@@ -106,6 +108,9 @@ file, then run the full report.
 - Import widgets from `package:material_ui/material_ui.dart`, not
   `flutter/material.dart`.
 - In widget tests use `press`/`enter`: they handle scrolling and duplicate text.
+- The Mac app is not sandboxed: it reopens the last database and photos by
+  saved path, which a sandboxed app cannot do after a restart. Keep it so.
+- The Mac app is unsigned; Gatekeeper blocks it until the user chooses Open.
 
 ## Keep this file current
 
@@ -120,6 +125,7 @@ In the same change as any update to the app, before finishing:
 
 ### Recent changes
 
+- 2026-12-24: macOS app (`macos/`) and *Mac release* GitHub action.
 - 2026-12-24: sequence numbers (schema 101), default specimen number, New
   database, this guide.
 - 2026-12-23: first version.
