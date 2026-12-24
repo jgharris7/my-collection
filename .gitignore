@@ -61,3 +61,18 @@ app.*.map.json
 *.jks
 *.keystore
 key.properties
+
+# Temporary and system files
+*.tmp
+tmp*
+*.bak
+Thumbs.db
+desktop.ini
+
+# Collection databases, except the starter one
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.partial
+!assets/empty_collection.db
