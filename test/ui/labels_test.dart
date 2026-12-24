@@ -7,6 +7,7 @@ import 'package:my_collection/src/domain/label_sheet.dart';
 import 'package:my_collection/src/domain/specimen_field.dart';
 import 'package:my_collection/src/labels/label_fonts.dart';
 import 'package:my_collection/src/ui/common/data_grid.dart';
+import 'package:my_collection/src/ui/labels/color_field.dart';
 import 'package:my_collection/src/ui/labels/label_canvas.dart';
 import 'package:my_collection/src/ui/labels/label_output.dart';
 
@@ -297,6 +298,70 @@ void main() {
       expect(shown(tester).elements[0].fontSize, 16);
       await fill(tester, 'Type size', '1');
       expect(shown(tester).elements[4].fontSize, 3);
+    });
+
+    testWidgets('joins fields into one line', (tester) async {
+      await openDesigner(tester);
+      await tester.tap(find.byKey(const ValueKey('add city line')));
+      await tester.pumpAndSettle();
+      String text() {
+        final canvas = tester.widget<LabelCanvas>(find.byType(LabelCanvas));
+        return canvas.textOf(canvas.design.elements.last);
+      }
+
+      expect(text(), 'Testville, Maryland US');
+      await tester.tap(find.byTooltip('Take off this line').last);
+      await tester.pumpAndSettle();
+      expect(text(), 'Testville, Maryland');
+      await pick(tester, 'Then', 'State / Province, as PA');
+      expect(text(), 'Testville, MD');
+      await enter(tester, 'Between', ' / ');
+      expect(text(), 'Testville / MD');
+      await press(tester, 'Add a field to this line');
+      expect(text(), 'Testville / MD, Maryland');
+    });
+
+    testWidgets('colors the text, all of it or one field', (tester) async {
+      await openDesigner(tester);
+      Future<void> color(String label, Finder choice) async {
+        final colorField = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(ColorField),
+        );
+        await tester.ensureVisible(colorField);
+        await tester.pumpAndSettle();
+        await tester.tap(colorField);
+        await tester.pumpAndSettle();
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+      }
+
+      await color('Default text color', find.byTooltip('Navy'));
+      expect(shown(tester).color, labelColors['Navy']);
+      await tester.tap(box(4));
+      await tester.pumpAndSettle();
+      await color('Text color', find.byTooltip('Red'));
+      expect(shown(tester).elements[4].color, labelColors['Red']);
+      expect(shown(tester).elements[0].color, isNull);
+      await color('Text color', find.text('Use default'));
+      expect(shown(tester).elements[4].color, isNull);
+
+      await color('Text color', find.text('Cancel').last);
+      await color('Default text color', field('Color code'));
+      await tester.enterText(field('Color code'), 'nonsense');
+      await press(tester, 'OK');
+      expect(find.textContaining('Enter six digits'), findsOneWidget);
+      await tester.enterText(field('Color code'), '#12ab34');
+      await press(tester, 'OK');
+      expect(shown(tester).color, 0x12AB34);
+    });
+
+    testWidgets('black for fluorescent paper is saved', (tester) async {
+      await openDesigner(tester);
+      await press(tester, 'Black background for fluorescent paper');
+      expect(shown(tester).glows, isTrue);
+      await press(tester, 'Save');
+      expect(collection.store.labels.designs().single.glows, isTrue);
     });
 
     testWidgets('sets the label size, standard or custom', (tester) async {

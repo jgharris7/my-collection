@@ -78,6 +78,7 @@ void main() {
       final sheet = preCutSheets.values.first;
       final small = LabelGrid(sheet, blank(sheet.labelWidth! - 10, 25.4));
       expect(small.origin(0).x, closeTo(sheet.left + 5, 1e-6));
+      expect(small.cell(0).x, closeTo(sheet.left, 1e-6));
       expect(LabelGrid(sheet, blank(80, 25)).designTooLarge, isTrue);
     });
 
@@ -90,6 +91,19 @@ void main() {
   });
 
   group('Label content', () {
+    final names = LabelNames(
+      periods: const {'10': 'Jurassic'},
+      nations: {
+        LabelNames.nationKey('United States'): (medium: 'USA', short: 'US'),
+        LabelNames.nationKey('Congo'): (medium: '', short: ''),
+      },
+      states: {
+        LabelNames.stateKey('United States', 'Pennsylvania'): (
+          medium: 'Pa.',
+          short: 'PA',
+        ),
+      },
+    );
     final specimen = Specimen(
       specNum: 7,
       type: SpecimenType.mineral,
@@ -105,7 +119,7 @@ void main() {
     String text(String content, {String before = ''}) => LabelContent.textOf(
       element(content, text: before),
       specimen,
-      periods: const {'10': 'Jurassic'},
+      names: names,
     );
 
     test('has the values of the specimen', () {
@@ -127,6 +141,55 @@ void main() {
       expect(text(LabelContent.locality), 'Testville, Canada');
     });
 
+    // City, state nation.
+    String line(
+      String city,
+      String state,
+      String nation, [
+      String short = '',
+    ]) => LabelContent.textOf(
+      element('City').copyWith(
+        joined: [
+          (separator: ', ', content: short.isEmpty ? 'State' : short),
+          (separator: ' ', content: LabelContent.nationShort),
+        ],
+      ),
+      Specimen(
+        type: SpecimenType.mineral,
+        values: {
+          SpecimenField.city: city,
+          SpecimenField.state: state,
+          SpecimenField.nation: nation,
+        },
+      ),
+      names: names,
+    );
+
+    test('joined fields follow each other without gaps', () {
+      expect(
+        line('Middleburg', 'Pennsylvania', 'United States'),
+        'Middleburg, Pennsylvania US',
+      );
+    });
+
+    test('a missing joined field goes with its separator', () {
+      expect(line('Middleburg', '', 'United States'), 'Middleburg, US');
+      expect(line('', 'Pennsylvania', 'United States'), 'Pennsylvania US');
+      expect(line('Middleburg', '', ''), 'Middleburg');
+      expect(line('', '', ''), '');
+    });
+
+    test('abbreviates states and nations, or gives the full name', () {
+      String state(String kind) =>
+          line('', 'pennsylvania', 'United States', kind);
+      expect(state(LabelContent.stateShort), 'PA US');
+      expect(state(LabelContent.stateMedium), 'Pa. US');
+      expect(
+        line('X', 'Kivu', 'Congo', LabelContent.stateShort),
+        'X, Kivu Congo',
+      );
+    });
+
     test('offers shown fields under their configured labels', () {
       final choices = LabelContent.choices(
         const Configuration(
@@ -143,13 +206,44 @@ void main() {
     test('is kept exactly as JSON, with its fonts', () {
       final design = LabelDesign.standard.copyWith(
         font: LabelFont.condensed,
+        color: 0x8B0000,
+        glows: true,
         elements: [
           ...LabelDesign.standard.elements,
-          element('City').copyWith(font: () => LabelFont.roboto, fontSize: 3),
+          element('City').copyWith(
+            font: () => LabelFont.roboto,
+            color: () => 0x1565C0,
+            fontSize: 3,
+            joined: [(separator: ' – ', content: 'State')],
+          ),
         ],
       );
       final json = jsonDecode(jsonEncode(design)) as Map<String, dynamic>;
       expect(LabelDesign.fromJson(design.name, json), design);
+    });
+
+    test('saved before there were colors is black on white', () {
+      final json =
+          jsonDecode(jsonEncode(LabelDesign.standard)) as Map<String, dynamic>
+            ..remove('color')
+            ..remove('glows');
+      for (final element in json['elements'] as List) {
+        (element as Map)
+          ..remove('color')
+          ..remove('joined');
+      }
+      expect(
+        LabelDesign.fromJson(LabelDesign.standard.name, json),
+        LabelDesign.standard,
+      );
+    });
+
+    test('text has its own color or the default, and none if it glows', () {
+      final design = LabelDesign.standard.copyWith(color: 0x8B0000);
+      final own = element('City').copyWith(color: () => 0x1565C0);
+      expect(design.colorOf(element('City')), 0x8B0000);
+      expect(design.colorOf(own), 0x1565C0);
+      expect(design.copyWith(glows: true).colorOf(own), 0xFFFFFF);
     });
 
     test('keeps its proportions on another size', () {

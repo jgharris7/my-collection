@@ -115,7 +115,7 @@ class _LabelCanvasState extends State<LabelCanvas> {
               width: design.width * _scale,
               height: design.height * _scale,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: design.glows ? Colors.black : Colors.white,
                 boxShadow: kElevationToShadow[3],
               ),
               foregroundDecoration: candidates.isEmpty
@@ -172,7 +172,9 @@ class _LabelCanvasState extends State<LabelCanvas> {
                 design: widget.design,
                 fonts: widget.fonts,
                 text: text.trim().isEmpty ? widget.nameOf(element) : text,
-                color: text.trim().isEmpty ? Colors.grey : Colors.black,
+                color: text.trim().isEmpty
+                    ? Colors.grey
+                    : Color(0xFF000000 | widget.design.colorOf(element)),
                 scale: _scale,
               ),
             ),

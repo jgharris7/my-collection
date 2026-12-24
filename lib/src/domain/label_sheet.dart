@@ -216,15 +216,18 @@ class LabelGrid {
       labels == 0 ? 0 : (labels + startAt - 1 + perPage - 1) ~/ perPage;
 
   /// The top left corner of the label at [position] on a page, counting from 0
-  /// across each row. A smaller design is centred on a pre-cut label.
-  ({double x, double y}) origin(int position) => (
-    x:
-        sheet.left +
-        position % columns * (cellWidth + sheet.gapX) +
-        (cellWidth - design.width) / 2,
-    y:
-        sheet.top +
-        position ~/ columns * (cellHeight + sheet.gapY) +
-        (cellHeight - design.height) / 2,
+  /// across each row.
+  ({double x, double y}) cell(int position) => (
+    x: sheet.left + position % columns * (cellWidth + sheet.gapX),
+    y: sheet.top + position ~/ columns * (cellHeight + sheet.gapY),
   );
+
+  /// The same for the design, which if smaller is centred on a pre-cut label.
+  ({double x, double y}) origin(int position) {
+    final corner = cell(position);
+    return (
+      x: corner.x + (cellWidth - design.width) / 2,
+      y: corner.y + (cellHeight - design.height) / 2,
+    );
+  }
 }

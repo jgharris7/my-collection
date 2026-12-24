@@ -42,8 +42,13 @@ it is not in the list. Double-click a row in Collection to open it.
 
 1. **Labels > Design labels…**: set the label size, drag fields onto the label, move
    and resize them, and save the design under a name. A design has a default font
-   (Roboto, Roboto Condensed or a traditional serif);
-   each field can have its own font and type size, down to 3 point.
+   (Roboto, Roboto Condensed or a traditional serif) and text color; each field can
+   have its own font, color and type size, down to 3 point. **City, state nation** is
+   one line made of several fields, without gaps: "Middleburg, Pennsylvania US".
+   **Add a field to this line** does the same for any field. States and nations can be
+   abbreviated ("Pa." or "PA", "USA" or "US"). **Black background for
+   fluorescent paper** prints everything black except the text, so that the paper
+   glows through the letters.
 2. In **Collection**, select specimens: tick them, Ctrl-click (Command on a Mac),
    Shift-click for a range, or **Select all**. The selection is kept while you search.
 3. **Print labels…**: choose the design, a pre-cut label sheet or plain paper, the

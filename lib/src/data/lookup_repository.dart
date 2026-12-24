@@ -1,3 +1,4 @@
+import '../domain/label_content.dart';
 import '../domain/specimen.dart';
 import '../domain/specimen_field.dart';
 import '../domain/specimen_type.dart';
@@ -27,10 +28,34 @@ class LookupRepository {
       ),
   ];
 
-  /// Names of the geologic times by index, as specimens store them.
-  Map<String, String> periodNames() => {
-    for (final time in geologicTimes()) '${time.index}': time.name,
-  };
+  /// What labels need from the reference tables.
+  LabelNames labelNames() {
+    Abbreviations abbreviations(String prefix, Map<String, Object?> row) => (
+      medium: (row['${prefix}_Mid'] as String? ?? '').trim(),
+      short: (row['${prefix}_Short'] as String? ?? '').trim(),
+    );
+    return LabelNames(
+      periods: {for (final time in geologicTimes()) '${time.index}': time.name},
+      nations: {
+        for (final row in _database.raw.select(
+          'SELECT Nation, Nation_Mid, Nation_Short FROM nation '
+          'WHERE Nation IS NOT NULL',
+        ))
+          LabelNames.nationKey(row['Nation'] as String): abbreviations(
+            'Nation',
+            row,
+          ),
+      },
+      states: {
+        for (final row in _database.raw.select(
+          'SELECT Nation, State, State_Mid, State_Short FROM state '
+          'WHERE Nation IS NOT NULL AND State IS NOT NULL',
+        ))
+          LabelNames.stateKey(row['Nation'] as String, row['State'] as String):
+              abbreviations('State', row),
+      },
+    );
+  }
 
   /// Suggestions for [field] matching [query], given the rest of the [context]
   /// being edited. Those starting with [query] come first.

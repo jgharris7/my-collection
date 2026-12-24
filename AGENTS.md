@@ -112,6 +112,8 @@ file, then run the full report.
   PDF both lay out text with `LabelFonts.fit`; keep it so, or they will differ.
   Fonts are bundled in `assets/fonts`; a new one needs a `LabelFont` value,
   its licence, and a check of its line spacing (the serif has its own).
+- State and nation abbreviations come from the `state` and `nation` tables through
+  `LookupRepository.labelNames`; without one the full name is printed.
 - Label designs and print settings are `config_data` rows (`LabelDesign`,
   `LabelSettings`) holding JSON; a new property must be optional when read.
 - Widget tests that open a label window need `setUpAll(LabelFonts.load)`.
@@ -129,7 +131,6 @@ file, then run the full report.
 - The Mac app is unsigned; Gatekeeper blocks it until the user chooses Open.
 
 ## Keep this file current
-
 In the same change as any update to the app, before finishing:
 
 1. Correct every line here that the change made wrong, and add new files,
@@ -140,12 +141,9 @@ In the same change as any update to the app, before finishing:
 4. Add one line to the top of the list below; keep only the latest 10.
 
 ### Recent changes
-
+- 2026-12-24: fields joined on one label line; state and nation abbreviations.
+- 2026-12-24: label text colors; black labels for fluorescent paper (`glows`).
 - 2026-12-24: traditional serif label font (STIX General).
 - 2026-12-24: label designer, selecting several specimens, printing label sheets
-  (`pdf`, `printing`; no schema change).
+  (`pdf`, `printing`).
 - 2026-12-24: Configuration window (labels, shown fields, lists; no schema change).
-- 2026-12-24: macOS app (`macos/`) and *Mac release* GitHub action.
-- 2026-12-24: sequence numbers (schema 101), default specimen number, New
-  database, this guide.
-- 2026-12-23: first version.

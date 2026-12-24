@@ -6,9 +6,11 @@ import '../../domain/label_content.dart';
 import '../../domain/label_design.dart';
 import '../../domain/label_sheet.dart';
 import '../../domain/specimen.dart';
+import '../../domain/specimen_field.dart';
 import '../../labels/label_fonts.dart';
 import '../common/dialogs.dart';
 import '../common/form_inputs.dart';
+import 'color_field.dart';
 import 'label_canvas.dart';
 import 'length_field.dart';
 
@@ -80,14 +82,14 @@ class _LabelDesignerState extends State<LabelDesigner> {
       _designs.first;
   late var _design = _saved;
   late var _unit = _repository.settings.unit;
-  late final _periods = widget.store.lookups.periodNames();
+  late final _names = widget.store.lookups.labelNames();
   int? _selected;
 
   LabelElement? get _element =>
       _selected == null ? null : _design.elements[_selected!];
 
   String _nameOf(LabelElement element) =>
-      LabelContent.labelOf(element.content, widget.store.configuration.current);
+      LabelContent.describe(element, widget.store.configuration.current);
 
   void _show(LabelDesign design) => setState(() {
     _saved = _design = design;
@@ -112,13 +114,24 @@ class _LabelDesignerState extends State<LabelDesigner> {
   void _changeSelected(LabelElement element) =>
       _change(_selected!, element.within(_design.width, _design.height));
 
-  void _add(String content, [double x = 2, double y = 2]) => setState(() {
+  /// In the list of fields, for a line that is made of several.
+  static const _cityLine = 'city line';
+
+  void _add(String choice, [double x = 2, double y = 2]) => setState(() {
+    final isLine = choice == _cityLine;
+    final content = isLine ? SpecimenField.city.column : choice;
     final element = LabelElement(
       content: content,
+      joined: [
+        if (isLine) ...[
+          (separator: ', ', content: SpecimenField.state.column),
+          (separator: ' ', content: LabelContent.nationShort),
+        ],
+      ],
       text: content == LabelContent.text ? 'Text' : '',
       x: x,
       y: y,
-      width: _design.width * 0.4,
+      width: _design.width * (isLine ? 0.8 : 0.4),
       height: 5,
     ).within(_design.width, _design.height);
     _design = _design.copyWith(elements: [..._design.elements, element]);
@@ -164,6 +177,8 @@ class _LabelDesignerState extends State<LabelDesigner> {
         width: _design.width,
         height: _design.height,
         font: _design.font,
+        color: _design.color,
+        glows: _design.glows,
       ),
     );
   }
@@ -244,7 +259,7 @@ class _LabelDesignerState extends State<LabelDesigner> {
                           : LabelContent.textOf(
                               element,
                               widget.sample!,
-                              periods: _periods,
+                              names: _names,
                             ),
                       nameOf: _nameOf,
                       selected: _selected,
@@ -294,7 +309,10 @@ class _LabelDesignerState extends State<LabelDesigner> {
   );
 
   Widget _palette() {
-    final choices = LabelContent.choices(widget.store.configuration.current);
+    final choices = {
+      _cityLine: 'City, state nation',
+      ...LabelContent.choices(widget.store.configuration.current),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -406,6 +424,23 @@ class _LabelDesignerState extends State<LabelDesigner> {
             ),
           ),
         ),
+        ColorField(
+          label: 'Default text color',
+          color: _design.color,
+          enabled: !_design.glows,
+          onChanged: (color) =>
+              setState(() => _design = _design.copyWith(color: color)),
+        ),
+        CheckboxListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: const Text('Black background for fluorescent paper'),
+          subtitle: const Text('Text is left unprinted, so the paper glows'),
+          value: _design.glows,
+          onChanged: (value) =>
+              setState(() => _design = _design.copyWith(glows: value)),
+        ),
         const Divider(),
         if (_element case final element?)
           ..._elementProperties(element)
@@ -441,6 +476,69 @@ class _LabelDesignerState extends State<LabelDesigner> {
     onChanged: onChanged,
   );
 
+  /// A likely field to come after those already on the line.
+  String _nextField(LabelElement element) {
+    final used = {
+      element.content,
+      for (final field in element.joined) field.content,
+    };
+    return [
+      SpecimenField.city.column,
+      SpecimenField.state.column,
+      LabelContent.nationShort,
+    ].firstWhere(
+      (content) => !used.contains(content),
+      orElse: () => SpecimenField.nation.column,
+    );
+  }
+
+  Widget _joinedField(LabelElement element, int index, JoinedField field) {
+    void change(List<JoinedField> replacement) => _changeSelected(
+      element.copyWith(
+        joined: [...element.joined]
+          ..replaceRange(index, index + 1, replacement),
+      ),
+    );
+    final configuration = widget.store.configuration.current;
+    // Two rows, so that the whole name of the field can be read.
+    return Column(
+      spacing: 8,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ValueTextField(
+                key: ValueKey(('separator', _selected, index)),
+                label: 'Between',
+                value: field.separator,
+                revision: element.joined.length,
+                onChanged: (text) =>
+                    change([(separator: text, content: field.content)]),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Take off this line',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: () => change(const []),
+            ),
+          ],
+        ),
+        ValueDropdown(
+          allowBlank: false,
+          label: 'Then',
+          value: field.content,
+          items: {
+            ...LabelContent.choices(configuration)..remove(LabelContent.text),
+            field.content: LabelContent.labelOf(field.content, configuration),
+          },
+          onChanged: (content) =>
+              change([(separator: field.separator, content: content)]),
+        ),
+      ],
+    );
+  }
+
   List<Widget> _elementProperties(LabelElement element) => [
     Text(_nameOf(element), style: Theme.of(context).textTheme.titleMedium),
     ValueTextField(
@@ -449,6 +547,23 @@ class _LabelDesignerState extends State<LabelDesigner> {
       value: element.text,
       revision: 0,
       onChanged: (text) => _changeSelected(element.copyWith(text: text)),
+    ),
+    for (final (index, field) in element.joined.indexed)
+      _joinedField(element, index, field),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: () => _changeSelected(
+          element.copyWith(
+            joined: [
+              ...element.joined,
+              (separator: ', ', content: _nextField(element)),
+            ],
+          ),
+        ),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Add a field to this line'),
+      ),
     ),
     ValueDropdown(
       allowBlank: false,
@@ -461,6 +576,14 @@ class _LabelDesignerState extends State<LabelDesigner> {
       onChanged: (name) => _changeSelected(
         element.copyWith(font: () => LabelFont.values.asNameMap()[name]),
       ),
+    ),
+    ColorField(
+      label: 'Text color',
+      color: element.color,
+      defaultColor: _design.color,
+      enabled: !_design.glows,
+      onChanged: (color) =>
+          _changeSelected(element.copyWith(color: () => color)),
     ),
     Row(
       spacing: 8,

@@ -1,8 +1,8 @@
 # Test report
 
-Run: 2026-12-24T14:33:10
+Run: 2026-12-24T15:00:34
 
-**167 passed, 0 failed, 0 skipped**
+**175 passed, 0 failed, 0 skipped**
 
 | Feature | Result | Tests |
 | --- | --- | --- |
@@ -15,35 +15,35 @@ Run: 2026-12-24T14:33:10
 | Associated minerals | PASSED | 2 of 2 |
 | Legacy formatted text | PASSED | 3 of 3 |
 | Validation | PASSED | 4 of 4 |
-| Label sheets | PASSED | 6 of 6 |
 | Existing photos | PASSED | 1 of 1 |
-| Label content | PASSED | 4 of 4 |
-| Mac release | PASSED | 2 of 2 |
 | Specimen storage | PASSED | 6 of 6 |
-| Label design | PASSED | 3 of 3 |
+| Label sheets | PASSED | 6 of 6 |
+| Label content | PASSED | 7 of 7 |
+| Label design | PASSED | 5 of 5 |
 | Label text | PASSED | 5 of 5 |
+| Mac release | PASSED | 2 of 2 |
 | Label PDF | PASSED | 3 of 3 |
 | Sequence number | PASSED | 4 of 4 |
 | Unique specimen number | PASSED | 3 of 3 |
 | Import of the real database | PASSED | 1 of 1 |
 | Collection table | PASSED | 5 of 5 |
+| Specimen form layout | PASSED | 3 of 3 |
 | Full-text search | PASSED | 4 of 4 |
 | Autocomplete | PASSED | 9 of 9 |
+| Creating a database in the app | PASSED | 3 of 3 |
 | Dropdown values | PASSED | 2 of 2 |
 | New places | PASSED | 4 of 4 |
 | Mineral table | PASSED | 4 of 4 |
+| Browsing specimens | PASSED | 4 of 4 |
 | Photo links | PASSED | 1 of 1 |
 | Settings | PASSED | 1 of 1 |
-| Specimen form layout | PASSED | 3 of 3 |
-| Creating a database in the app | PASSED | 3 of 3 |
-| Browsing specimens | PASSED | 4 of 4 |
-| Selecting specimens | PASSED | 4 of 4 |
 | Collection tab | PASSED | 7 of 7 |
+| Selecting specimens | PASSED | 4 of 4 |
 | Configuration window | PASSED | 11 of 11 |
 | Editing specimens | PASSED | 8 of 8 |
 | Printing labels | PASSED | 4 of 4 |
 | Minerals tab | PASSED | 3 of 3 |
-| Label designer | PASSED | 7 of 7 |
+| Label designer | PASSED | 10 of 10 |
 | Starting the app | PASSED | 3 of 3 |
 | Default specimen number | PASSED | 2 of 2 |
 | Entering localities | PASSED | 4 of 4 |
@@ -111,30 +111,9 @@ Run: 2026-12-24T14:33:10
 - PASSED: checks amounts and dates
 - PASSED: does not object to an irregular value that was already there
 
-## Label sheets
-
-- PASSED: pre-cut sheets have the number of labels on the package
-- PASSED: labels on Avery 5160 start where the sheet is cut
-- PASSED: plain paper is divided to suit the design, margins and gaps
-- PASSED: counts pages, also from a partly used sheet
-- PASSED: a smaller design is centred, a larger one refused
-- PASSED: are kept exactly as JSON
-
 ## Existing photos
 
 - PASSED: are linked by record number, skipping sync duplicates
-
-## Label content
-
-- PASSED: has the values of the specimen
-- PASSED: is blank for a missing value, with the text before it too
-- PASSED: the full locality leaves out missing parts
-- PASSED: offers shown fields under their configured labels
-
-## Mac release
-
-- PASSED: is named My Collection
-- PASSED: is not sandboxed
 
 ## Specimen storage
 
@@ -145,9 +124,30 @@ Run: 2026-12-24T14:33:10
 - PASSED: changing the type keeps values the new type does not show
 - PASSED: deletes a specimen with its details and photo links
 
+## Label sheets
+
+- PASSED: pre-cut sheets have the number of labels on the package
+- PASSED: labels on Avery 5160 start where the sheet is cut
+- PASSED: plain paper is divided to suit the design, margins and gaps
+- PASSED: counts pages, also from a partly used sheet
+- PASSED: a smaller design is centred, a larger one refused
+- PASSED: are kept exactly as JSON
+
+## Label content
+
+- PASSED: has the values of the specimen
+- PASSED: is blank for a missing value, with the text before it too
+- PASSED: the full locality leaves out missing parts
+- PASSED: joined fields follow each other without gaps
+- PASSED: a missing joined field goes with its separator
+- PASSED: abbreviates states and nations, or gives the full name
+- PASSED: offers shown fields under their configured labels
+
 ## Label design
 
 - PASSED: is kept exactly as JSON, with its fonts
+- PASSED: saved before there were colors is black on white
+- PASSED: text has its own color or the default, and none if it glows
 - PASSED: keeps its proportions on another size
 - PASSED: the standard design lies within its label
 
@@ -158,6 +158,11 @@ Run: 2026-12-24T14:33:10
 - PASSED: ends in an ellipsis if it cannot fit
 - PASSED: may be chosen smaller than the size it shrinks to
 - PASSED: keeps the lines of notes
+
+## Mac release
+
+- PASSED: is named My Collection
+- PASSED: is not sandboxed
 
 ## Label PDF
 
@@ -190,6 +195,12 @@ Run: 2026-12-24T14:33:10
 - PASSED: filters by type and flag
 - PASSED: sets and clears flags
 
+## Specimen form layout
+
+- PASSED: has every specified mineral field once
+- PASSED: has every specified rock field once
+- PASSED: has every specified fossil field once
+
 ## Full-text search
 
 - PASSED: matches all words, by prefix, in any field
@@ -208,6 +219,12 @@ Run: 2026-12-24T14:33:10
 - PASSED: states, cities, counties and places are only from the nation
 - PASSED: places in the chosen state come first
 - PASSED: treats wildcards as plain text
+
+## Creating a database in the app
+
+- PASSED: works from the welcome page, and is remembered
+- PASSED: works from the File menu
+- PASSED: does nothing if cancelled, and explains a failure
 
 ## Dropdown values
 
@@ -228,26 +245,6 @@ Run: 2026-12-24T14:33:10
 - PASSED: search lists names that start with the text first
 - PASSED: counts the specimens that use a name
 
-## Photo links
-
-- PASSED: are added in order without repeats, and removed
-
-## Settings
-
-- PASSED: remember the last database and survive damage
-
-## Specimen form layout
-
-- PASSED: has every specified mineral field once
-- PASSED: has every specified rock field once
-- PASSED: has every specified fossil field once
-
-## Creating a database in the app
-
-- PASSED: works from the welcome page, and is remembered
-- PASSED: works from the File menu
-- PASSED: does nothing if cancelled, and explains a failure
-
 ## Browsing specimens
 
 - PASSED: shows a record and moves between records
@@ -255,12 +252,13 @@ Run: 2026-12-24T14:33:10
 - PASSED: fields are read-only until Edit
 - PASSED: also fits a small window
 
-## Selecting specimens
+## Photo links
 
-- PASSED: one, several, and a range
-- PASSED: with checkboxes, and all or none
-- PASSED: is kept while searching for more
-- PASSED: columns stay right when a field is shown again
+- PASSED: are added in order without repeats, and removed
+
+## Settings
+
+- PASSED: remember the last database and survive damage
 
 ## Collection tab
 
@@ -271,6 +269,13 @@ Run: 2026-12-24T14:33:10
 - PASSED: shows an edit made in the Specimen tab
 - PASSED: toggles, sets and clears flags
 - PASSED: a flag survives a later edit
+
+## Selecting specimens
+
+- PASSED: one, several, and a range
+- PASSED: with checkboxes, and all or none
+- PASSED: is kept while searching for more
+- PASSED: columns stay right when a field is shown again
 
 ## Configuration window
 
@@ -316,6 +321,9 @@ Run: 2026-12-24T14:33:10
 - PASSED: moves and resizes, but not off the label
 - PASSED: has a default font that a field can replace
 - PASSED: allows very small type for one field
+- PASSED: joins fields into one line
+- PASSED: colors the text, all of it or one field
+- PASSED: black for fluorescent paper is saved
 - PASSED: sets the label size, standard or custom
 - PASSED: saves a design, also one still being typed in
 - PASSED: asks before losing changes

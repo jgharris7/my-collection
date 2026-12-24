@@ -17,7 +17,7 @@ Future<Uint8List> buildLabelPdf({
   required LabelSheet sheet,
   required List<Specimen> specimens,
   required LabelFonts fonts,
-  Map<String, String> periods = const {},
+  LabelNames names = const LabelNames(),
   int startAt = 1,
   bool outline = false,
 }) {
@@ -40,9 +40,22 @@ Future<Uint8List> buildLabelPdf({
       ).getGraphics();
     }
     final origin = grid.origin(position);
+    final cell = grid.cell(position);
+    if (design.glows) {
+      graphics
+        ..setFillColor(PdfColors.black)
+        ..drawRect(
+          cell.x * mm,
+          pageHeight - (cell.y + grid.cellHeight) * mm,
+          grid.cellWidth * mm,
+          grid.cellHeight * mm,
+        )
+        ..fillPath();
+    }
     if (outline) {
       graphics
-        ..setStrokeColor(PdfColors.grey600)
+        // On black, dark enough not to glow much along the cut.
+        ..setStrokeColor(design.glows ? PdfColors.grey700 : PdfColors.grey600)
         ..setLineWidth(0.4)
         ..drawRect(
           origin.x * mm,
@@ -52,11 +65,13 @@ Future<Uint8List> buildLabelPdf({
         )
         ..strokePath();
     }
-    graphics.setFillColor(PdfColors.black);
     for (final placed in design.elements) {
       final element = placed.within(design.width, design.height);
-      final text = LabelContent.textOf(element, specimen, periods: periods);
+      final text = LabelContent.textOf(element, specimen, names: names);
       if (text.trim().isEmpty) continue;
+      graphics.setFillColor(
+        PdfColor.fromInt(0xFF000000 | design.colorOf(element)),
+      );
       final face = fonts.faceOf(element, design);
       final font = pdfFonts[face] ??= PdfTtfFont(document, face.data);
       final fitted = fonts.fit(element, design, text);

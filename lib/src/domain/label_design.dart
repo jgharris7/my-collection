@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'label_content.dart';
@@ -18,6 +20,9 @@ enum LabelFont {
   final String label;
 }
 
+/// A field that follows another on the same line, after a separator.
+typedef JoinedField = ({String separator, String content});
+
 /// A box of text on a label.
 @immutable
 class LabelElement {
@@ -28,7 +33,9 @@ class LabelElement {
     required this.width,
     required this.height,
     this.text = '',
+    this.joined = const [],
     this.font,
+    this.color,
     this.fontSize = 9,
     this.bold = false,
     this.italic = false,
@@ -47,6 +54,9 @@ class LabelElement {
   /// The text itself for [LabelContent.text]; otherwise text to put before the
   /// value, when there is one.
   final String text;
+
+  /// More fields on the same line. A missing one is left out with its separator.
+  final List<JoinedField> joined;
   final double x;
   final double y;
   final double width;
@@ -54,6 +64,9 @@ class LabelElement {
 
   /// Null for the font of the whole label.
   final LabelFont? font;
+
+  /// As 0xRRGGBB. Null for the color of the whole label.
+  final int? color;
 
   /// In points. Text that does not fit the box is printed smaller.
   final double fontSize;
@@ -63,11 +76,13 @@ class LabelElement {
 
   LabelElement copyWith({
     String? text,
+    List<JoinedField>? joined,
     double? x,
     double? y,
     double? width,
     double? height,
     LabelFont? Function()? font,
+    int? Function()? color,
     double? fontSize,
     bool? bold,
     bool? italic,
@@ -75,11 +90,13 @@ class LabelElement {
   }) => LabelElement(
     content: content,
     text: text ?? this.text,
+    joined: joined ?? this.joined,
     x: x ?? this.x,
     y: y ?? this.y,
     width: width ?? this.width,
     height: height ?? this.height,
     font: font == null ? this.font : font(),
+    color: color == null ? this.color : color(),
     fontSize: fontSize ?? this.fontSize,
     bold: bold ?? this.bold,
     italic: italic ?? this.italic,
@@ -101,11 +118,16 @@ class LabelElement {
   Map<String, Object?> toJson() => {
     'content': content,
     'text': text,
+    'joined': [
+      for (final field in joined)
+        {'separator': field.separator, 'content': field.content},
+    ],
     'x': x,
     'y': y,
     'width': width,
     'height': height,
     'font': font?.name,
+    'color': color,
     'fontSize': fontSize,
     'bold': bold,
     'italic': italic,
@@ -115,6 +137,13 @@ class LabelElement {
   factory LabelElement.fromJson(Map<String, dynamic> json) => LabelElement(
     content: json['content'] as String,
     text: json['text'] as String,
+    joined: [
+      for (final field in json['joined'] as List? ?? const [])
+        (
+          separator: (field as Map)['separator'] as String,
+          content: field['content'] as String,
+        ),
+    ],
     x: (json['x'] as num).toDouble(),
     y: (json['y'] as num).toDouble(),
     width: (json['width'] as num).toDouble(),
@@ -123,6 +152,7 @@ class LabelElement {
       final String name => LabelFont.values.byName(name),
       _ => null,
     },
+    color: json['color'] as int?,
     fontSize: (json['fontSize'] as num).toDouble(),
     bold: json['bold'] as bool,
     italic: json['italic'] as bool,
@@ -131,7 +161,7 @@ class LabelElement {
 
   @override
   bool operator ==(Object other) =>
-      other is LabelElement && mapEquals(other.toJson(), toJson());
+      other is LabelElement && jsonEncode(other) == jsonEncode(this);
 
   @override
   int get hashCode => Object.hash(content, text, x, y, width, height);
@@ -145,6 +175,8 @@ class LabelDesign {
     required this.width,
     required this.height,
     this.font = LabelFont.roboto,
+    this.color = 0,
+    this.glows = false,
     this.elements = const [],
   });
 
@@ -217,15 +249,27 @@ class LabelDesign {
 
   /// For every element that has none of its own.
   final LabelFont font;
+
+  /// As 0xRRGGBB, for every element that has none of its own.
+  final int color;
+
+  /// For fluorescent paper: the whole label is printed black except the text,
+  /// which is left unprinted so that the paper glows through. Colors are not
+  /// used then.
+  final bool glows;
   final List<LabelElement> elements;
 
   LabelDesign copyWith({
     String? name,
     LabelFont? font,
+    int? color,
+    bool? glows,
     List<LabelElement>? elements,
   }) => LabelDesign(
     name: name ?? this.name,
     font: font ?? this.font,
+    color: color ?? this.color,
+    glows: glows ?? this.glows,
     width: width,
     height: height,
     elements: elements ?? this.elements,
@@ -235,6 +279,8 @@ class LabelDesign {
   LabelDesign resized(double newWidth, double newHeight) => LabelDesign(
     name: name,
     font: font,
+    color: color,
+    glows: glows,
     width: newWidth,
     height: newHeight,
     elements: [
@@ -250,10 +296,16 @@ class LabelDesign {
     ],
   );
 
+  /// The color [element] is printed in; white is where nothing is printed.
+  int colorOf(LabelElement element) =>
+      glows ? 0xFFFFFF : element.color ?? color;
+
   Map<String, Object> toJson() => {
     'width': width,
     'height': height,
     'font': font.name,
+    'color': color,
+    'glows': glows,
     'elements': [for (final element in elements) element.toJson()],
   };
 
@@ -263,6 +315,9 @@ class LabelDesign {
         width: (json['width'] as num).toDouble(),
         height: (json['height'] as num).toDouble(),
         font: LabelFont.values.byName(json['font'] as String),
+        // Designs saved by the first version have neither.
+        color: json['color'] as int? ?? 0,
+        glows: json['glows'] as bool? ?? false,
         elements: [
           for (final element in json['elements'] as List)
             LabelElement.fromJson(element as Map<String, dynamic>),
@@ -276,6 +331,8 @@ class LabelDesign {
       other.width == width &&
       other.height == height &&
       other.font == font &&
+      other.color == color &&
+      other.glows == glows &&
       listEquals(other.elements, elements);
 
   @override

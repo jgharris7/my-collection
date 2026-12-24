@@ -64,7 +64,7 @@ class _LabelPrintDialogState extends State<LabelPrintDialog> {
   late var _settings = _repository.settings;
   late var _designs = _repository.designs();
   late var _design = _designNamed(_settings.design);
-  late final _periods = widget.store.lookups.periodNames();
+  late final _names = widget.store.lookups.labelNames();
   var _startAt = 1;
   var _busy = false;
   Uint8List? _preview;
@@ -89,7 +89,7 @@ class _LabelPrintDialogState extends State<LabelPrintDialog> {
     sheet: _sheet,
     specimens: specimens,
     fonts: widget.fonts,
-    periods: _periods,
+    names: _names,
     startAt: _startAt,
     outline: _settings.outline,
   );
