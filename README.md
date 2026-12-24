@@ -41,7 +41,8 @@ it is not in the list. Double-click a row in Collection to open it.
 ### Labels
 
 1. **Labels > Design labels…**: set the label size, drag fields onto the label, move
-   and resize them, and save the design under a name. A design has a default font;
+   and resize them, and save the design under a name. A design has a default font
+   (Roboto, Roboto Condensed or a traditional serif);
    each field can have its own font and type size, down to 3 point.
 2. In **Collection**, select specimens: tick them, Ctrl-click (Command on a Mac),
    Shift-click for a range, or **Select all**. The selection is kept while you search.

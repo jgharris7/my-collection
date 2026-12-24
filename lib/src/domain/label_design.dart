@@ -10,7 +10,8 @@ enum LabelAlign { left, center, right }
 
 enum LabelFont {
   roboto('Roboto'),
-  condensed('Roboto Condensed');
+  condensed('Roboto Condensed'),
+  serif('Traditional serif');
 
   const LabelFont(this.label);
 

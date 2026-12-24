@@ -6,15 +6,21 @@ import 'label_text_layout.dart';
 
 /// One style of one of the bundled fonts.
 class LabelFontFace {
-  LabelFontFace._(this.data, this._metrics);
+  LabelFontFace._(
+    this.data,
+    this._metrics, {
+    double? ascent,
+    double? lineHeight,
+  }) : ascent = ascent ?? _metrics.ascent,
+       lineHeight = lineHeight ?? _metrics.ascent - _metrics.descent;
 
   final ByteData data;
   final PdfFont _metrics;
   final _widths = <String, double>{};
 
   /// As parts of the font size.
-  double get ascent => _metrics.ascent;
-  double get lineHeight => _metrics.ascent - _metrics.descent;
+  final double ascent;
+  final double lineHeight;
 
   /// [text] with only characters the font has: "₂" becomes "2", and anything
   /// else that is missing "?", rather than being left out unnoticed.
@@ -57,6 +63,9 @@ class LabelFonts {
           faces[_asset(font, bold, italic)] = LabelFontFace._(
             data,
             PdfTtfFont(document, data),
+            // This font leaves room for tall mathematics: half a line extra.
+            ascent: font == LabelFont.serif ? 0.89 : null,
+            lineHeight: font == LabelFont.serif ? 1.15 : null,
           );
         }
       }
@@ -72,6 +81,7 @@ class LabelFonts {
     final family = switch (font) {
       LabelFont.roboto => 'roboto',
       LabelFont.condensed => 'robotocondensed',
+      LabelFont.serif => 'serif',
     };
     final style = '${bold ? 'bold' : ''}${italic ? 'italic' : ''}';
     return 'assets/fonts/$family-${style.isEmpty ? 'regular' : style}.ttf';

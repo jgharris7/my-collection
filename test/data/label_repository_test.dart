@@ -119,6 +119,7 @@ void main() {
               ),
               LabelDesign.standard,
             );
+            expect(face.lineHeight, inInclusiveRange(1.1, 1.25));
             for (final character in 'aéüñ°²…'.split('')) {
               expect(
                 face.measure(character),

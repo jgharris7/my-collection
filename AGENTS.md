@@ -12,7 +12,6 @@ collection. Read this first, then open **only** the files the task table names.
   report prints a summary; read `test_reports/latest.md` only if something failed:
   `grep -A14 "FAILED:" test_reports/latest.md`
 - Don't re-read a file after editing it. `flutter analyze` finds mistakes.
-
 ## Rules
 
 - **Never open for writing, change or delete the user's data**: the original
@@ -111,7 +110,8 @@ file, then run the full report.
   column name. SASKlithic's `SpecLbl`, `SpecFieldVis` and `SpecList` are not used.
 - Label measurements are millimetres; type sizes are points. The designer and the
   PDF both lay out text with `LabelFonts.fit`; keep it so, or they will differ.
-  Fonts are bundled in `assets/fonts`; a new one needs a `LabelFont` value.
+  Fonts are bundled in `assets/fonts`; a new one needs a `LabelFont` value,
+  its licence, and a check of its line spacing (the serif has its own).
 - Label designs and print settings are `config_data` rows (`LabelDesign`,
   `LabelSettings`) holding JSON; a new property must be optional when read.
 - Widget tests that open a label window need `setUpAll(LabelFonts.load)`.
@@ -141,6 +141,7 @@ In the same change as any update to the app, before finishing:
 
 ### Recent changes
 
+- 2026-12-24: traditional serif label font (STIX General).
 - 2026-12-24: label designer, selecting several specimens, printing label sheets
   (`pdf`, `printing`; no schema change).
 - 2026-12-24: Configuration window (labels, shown fields, lists; no schema change).
