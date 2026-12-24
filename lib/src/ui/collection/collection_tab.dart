@@ -1,0 +1,215 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/specimen_repository.dart';
+import '../../domain/specimen_type.dart';
+import '../common/data_grid.dart';
+import '../common/dialogs.dart';
+import '../common/form_inputs.dart';
+import '../common/toolbar.dart';
+
+/// All specimens in a sortable, searchable table.
+class CollectionTab extends StatefulWidget {
+  const CollectionTab({
+    super.key,
+    required this.repository,
+    required this.revision,
+    required this.onOpen,
+    this.onFlagsChanged,
+  });
+
+  final SpecimenRepository repository;
+
+  /// Changes when specimens were changed elsewhere, so the table reloads.
+  final int revision;
+  final ValueChanged<int> onOpen;
+  final VoidCallback? onFlagsChanged;
+
+  @override
+  State<CollectionTab> createState() => _CollectionTabState();
+}
+
+class _CollectionTabState extends State<CollectionTab> {
+  final _search = TextEditingController();
+  final _find = TextEditingController();
+  late List<CollectionRow> _rows;
+  var _sortBy = CollectionColumn.number;
+  var _ascending = true;
+  var _flaggedOnly = false;
+  SpecimenType? _type;
+  int? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void didUpdateWidget(CollectionTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.revision != oldWidget.revision ||
+        widget.repository != oldWidget.repository) {
+      _reload();
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _find.dispose();
+    super.dispose();
+  }
+
+  void _reload() => _rows = widget.repository.list(
+    sortBy: _sortBy,
+    ascending: _ascending,
+    type: _type,
+    search: _search.text,
+    flaggedOnly: _flaggedOnly,
+  );
+
+  void _sort(int column) => setState(() {
+    final chosen = CollectionColumn.values[column];
+    _ascending = chosen != _sortBy || !_ascending;
+    _sortBy = chosen;
+    _reload();
+  });
+
+  void _findId() {
+    final specNum = widget.repository.findSpecNum(_find.text);
+    if (specNum == null) {
+      showMessage(context, 'No specimen number starts with "${_find.text}"');
+    } else if (!_rows.any((row) => row.specNum == specNum)) {
+      showMessage(context, 'That specimen is hidden by the current filters');
+    } else {
+      setState(() => _selected = specNum);
+    }
+  }
+
+  void _setFlags(Iterable<int> specNums, {required bool flagged}) {
+    widget.repository.setFlag(specNums, flagged: flagged);
+    setState(_reload);
+    widget.onFlagsChanged?.call();
+  }
+
+  void _toggleFlag() {
+    final row = _rows.where((row) => row.specNum == _selected).firstOrNull;
+    if (row != null) _setFlags([row.specNum], flagged: !row.flagged);
+  }
+
+  Future<void> _setAllFlags({required bool flagged}) async {
+    final specNums = [for (final row in _rows) row.specNum];
+    final confirmed = await confirm(
+      context,
+      title: flagged ? 'Set flags?' : 'Clear flags?',
+      message:
+          'This changes all ${specNums.length} specimens in the table '
+          'as it is filtered now.',
+      action: flagged ? 'Set flags' : 'Clear flags',
+    );
+    if (confirmed && mounted) _setFlags(specNums, flagged: flagged);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedRow = _rows.indexWhere((row) => row.specNum == _selected);
+    return Column(
+      children: [
+        Expanded(
+          child: DataGrid(
+            columns: [
+              for (final column in CollectionColumn.values)
+                GridColumn(label: column.label, width: column.width),
+            ],
+            rowCount: _rows.length,
+            cellText: (row, column) =>
+                _rows[row][CollectionColumn.values[column]],
+            cellBuilder: (row, column) =>
+                CollectionColumn.values[column] != CollectionColumn.flag
+                ? null
+                : _rows[row].flagged
+                ? const Icon(Icons.flag, size: 16, color: Colors.green)
+                : const SizedBox(),
+            sortColumn: _sortBy.index,
+            ascending: _ascending,
+            onSort: _sort,
+            selectedRow: selectedRow < 0 ? null : selectedRow,
+            onSelect: (row) => setState(() => _selected = _rows[row].specNum),
+            onOpen: (row) => widget.onOpen(_rows[row].specNum),
+          ),
+        ),
+        const Divider(height: 1),
+        _toolbar(),
+      ],
+    );
+  }
+
+  Widget _toolbar() => Toolbar(
+    width: 1250,
+    leading: [
+      Expanded(
+        flex: 2,
+        child: TextField(
+          controller: _search,
+          decoration: fieldDecoration(
+            'Search all fields',
+            suffixIcon: IconButton(
+              tooltip: 'Clear search',
+              icon: const Icon(Icons.clear, size: 18),
+              onPressed: () => setState(() {
+                _search.clear();
+                _reload();
+              }),
+            ),
+          ),
+          onChanged: (_) => setState(_reload),
+        ),
+      ),
+      SizedBox(
+        width: 130,
+        child: ValueDropdown(
+          label: 'Type',
+          value: _type?.code ?? '',
+          items: {
+            for (final type in SpecimenType.values) type.code: type.label,
+          },
+          onChanged: (code) => setState(() {
+            _type = code.isEmpty ? null : SpecimenType.fromCode(code);
+            _reload();
+          }),
+        ),
+      ),
+      Text('${_rows.length} shown'),
+      Expanded(
+        child: TextField(
+          controller: _find,
+          decoration: fieldDecoration('Number to find'),
+          onSubmitted: (_) => _findId(),
+        ),
+      ),
+      OutlinedButton(onPressed: _findId, child: const Text('Find Id')),
+    ],
+    trailing: [
+      FilterChip(
+        label: const Text('Flagged only'),
+        selected: _flaggedOnly,
+        onSelected: (value) => setState(() {
+          _flaggedOnly = value;
+          _reload();
+        }),
+      ),
+      OutlinedButton(
+        onPressed: _selected == null ? null : _toggleFlag,
+        child: const Text('Toggle flag'),
+      ),
+      OutlinedButton(
+        onPressed: _rows.isEmpty ? null : () => _setAllFlags(flagged: false),
+        child: const Text('Clear flags'),
+      ),
+      OutlinedButton(
+        onPressed: _rows.isEmpty ? null : () => _setAllFlags(flagged: true),
+        child: const Text('Set flags'),
+      ),
+    ],
+  );
+}

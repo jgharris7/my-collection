@@ -1,0 +1,123 @@
+# Overall: 
+-First version to run on PC
+-Expect later update to run on Mac, Iphone, Android also
+-Include ability to link to photo of mineral
+-Other AI recommended using sqllite, Flutter, and FTS5 in stack
+-Code should follow industry best processes with respect to orginization and style
+-Create tests for all features and save them and use industry standard test framework.
+-Loop:
+    -Execute tests 
+    -report test results -- features that past and ones that failed
+    -fix  code to adress failures
+    -repeat this up to 5 times before stopping with error message.
+-Do not add to or change current database, copy it to a new version and use that for testing.
+# Database structure
+-Database structure is given in file 'my-collection/docs/sasklithic database structure.pdf' I believe this structure will mostly statisfy the needs.
+-current working database is in '%USERPROFILE%/OneDrive/Documents/Mineral Collection/SASKlithic_MCC.db'
+-Extend database structure so that it can support multiple types of specimens
+-Initial specimen types are rock, mineral, and fossil
+-Current UI shows Mineral only
+# UI
+The PNG file shows a UI with three tabs. 
+The first (left) tabs is for data entry.
+The second and third are for viewing tables and  views are sortable by each field and allow scrolling
+## Specimen types and fields.
+- Seperate table should list all minerals. Use current mineral table  
+- Treatment of Nation, State, City, County, and Location autocompletes should use current Nation and Location Table structures
+- Implement autocomplete capability for fields that have autocomplete in paranthese
+- New Places should be added to the location table with the appropriate nation-state-city fields filled in
+- If a New Nation or State is entered, the UI should prompt on whether that should be added to the table of locations)
+# Mineral:
+-specimen number (unique across database)
+-Mineral name (autocomplete)
+-variety (autocomplete)
+-associated minerals (show 3 autocomplete fields)
+-Nation (autocomplete)
+-State (autocomplete, province for countries with province, autocomplete should use states only from the nation in the Nation field)
+-City (autocomplete, autocomplete should use cities only from the nation in the Nation field)
+-County(autocomplete with values from the nation in the Nation field)
+-Place(autocomplete with values from the nation in the Nation field)
+-Details
+-Size class (dropdown using values of config_value with  config_key SizeClass  from config_data table)
+-Mass
+-Color
+-Xtl Size
+-Form
+-Location Code
+-Misc id Notes
+-fluorescence
+-hardness
+-chem test
+-properties
+-C9
+-MindatId
+-Acquired by (dropdown using values of config_value with config_key AcquiredBy from config_data table)
+-Status
+-From
+-Cost
+-Value
+-Aquired (Month, Year)
+-Valued (Month, Year)
+-Placement
+# Rock
+-specimen number (unique across database)
+-Rock name (autocomplete)
+-Formation (autocomplete)
+-Period (use current geologic_time table)
+-variety (autocomplete)
+-Nation (autocomplete)
+-State (autocomplete, province for countries with provinces)
+-City (autocomplete)
+-County(autocomplete)
+-Place(autocomplete)
+-Details
+-Size class (dropdown using values of config_value with  config_key SizeClass  from config_data table)
+-Mass
+-Color
+-Location Code
+-Misc id Notes
+-fluorescence
+-chem test
+-properties
+-C9
+-MindatId
+-Acquired by (dropdown using values of config_value with config_key AcquiredBy from config_data table)
+-Status
+-From
+-Cost
+-Value
+-Aquired (Month, Year)
+-Valued (Month, Year)
+-Placement
+#Fossil
+-specimen number (unique across database)
+-Common name (autocomplete)
+-Genus (autocomplete)
+-Species (autocomplete)
+-Period (use current geologic_time table)
+-Formation
+-Rock (use rock table)
+-Nation (autocomplete)
+-State (autocomplete, province for countries with provinces)
+-City (autocomplete)
+-County(autocomplete)
+-Place(autocomplete)
+-Details
+-Size class (dropdown using values of config_value with  config_key SizeClass  from config_data table)
+-Mass
+-Color
+-Location Code
+-Misc id Notes
+-fluorescence
+-chem test
+-properties
+-C9
+-MindatId
+-Acquired by (dropdown using values of config_value with config_key AcquiredBy from config_data table)
+-Status
+-From
+-Cost
+-Value
+-Aquired (Month, Year)
+-Valued (Month, Year)
+-Placement
