@@ -21,6 +21,8 @@ collection. Read this first, then open **only** the files the task table names.
 - Every feature or fix gets a test. A test `group` name is a feature name in the
   report. If tests still fail after 5 rounds of fixes, stop and report the error.
 - Layers: `ui` → `data` → `domain`. Domain does no I/O; SQL is only in `data`.
+- This repository may be public. Never write a real user name, email address or home
+  folder in a file: use `%USERPROFILE%` (Windows) or `$HOME` (Git Bash).
 - Commit only when asked. Do not commit `data/` or anything holding user records.
 
 ## Commands
