@@ -16,7 +16,8 @@ collection. Read this first, then open **only** the files the task table names.
 ## Rules
 
 - **Never open for writing, change or delete the user's data**: the original
-  `SASKlithic_MCC.db` and the live `data/my_collection.db`. Test on a copy.
+  `SASKlithic_MCC.db` and the live `my_collection.db`, both in
+  `%USERPROFILE%/OneDrive/Documents/Mineral Collection`. Test on a copy.
 - Never edit a released migration in `migrations.dart`; add the next number.
 - Every feature or fix gets a test. A test `group` name is a feature name in the
   report. If tests still fail after 5 rounds of fixes, stop and report the error.
