@@ -5,6 +5,7 @@ import 'package:my_collection/src/data/app_database.dart';
 import 'package:my_collection/src/data/collection_store.dart';
 import 'package:my_collection/src/data/legacy_importer.dart';
 import 'package:my_collection/src/domain/specimen_field.dart';
+import 'package:sqlite3/common.dart' show CommonDatabase;
 import 'package:sqlite3/sqlite3.dart';
 
 /// Checks the import against a real SASKlithic file, on a temporary copy.
@@ -47,7 +48,7 @@ void main() {
         }
       }
       for (final table in ['minerals', 'location', 'nation', 'state']) {
-        int count(Database db) =>
+        int count(CommonDatabase db) =>
             db.select('SELECT count(*) AS n FROM $table').single['n'] as int;
         expect(count(store.database.raw), count(original), reason: table);
       }

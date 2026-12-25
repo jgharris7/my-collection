@@ -1,12 +1,12 @@
 # Guide for AI agents
 
 Windows and macOS desktop app (Flutter + SQLite/FTS5) for a mineral, rock and fossil
-collection. Read this first, then open **only** the files the task table names.
+collection, plus a companion app (iPhone, web) that searches a copy. Read this first, then open **only** the files the task table names.
 
 ## Save tokens
 
 - Don't read whole folders, `docs/*.png`, `docs/*.pdf`, `pubspec.lock`,
-  `windows/`, `macos/`, `build/`, `data/` or `assets/`. Search with grep, then read ranges.
+  `windows/`, `macos/`, `ios/`, `web/`, `build/`, `data/` or `assets/`. Search with grep, then read ranges.
 - `docs/specs.md` is the original request; read it only for a scope question.
 - Run one test file while working, and the full report once at the end. The
   report prints a summary; read `test_reports/latest.md` only if something failed:
@@ -70,8 +70,12 @@ Paths are under `lib/src/`; tests are under `test/` in the matching folder.
 | Schema, triggers, search index | `data/migrations.dart` | `data/new_database_test` |
 | Creating a database | `data/new_database.dart` | `data/new_database_test` |
 | Importing SASKlithic | `data/legacy_importer.dart` | `data/import_test` |
-| Mac name, bundle id, entitlements | `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner/*.entitlements` | `platform/macos_test` |
-| Mac release build (CI) | `.github/workflows/macos-release.yml` | — |
+| Mac name, bundle id, entitlements; CI build | `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner/*.entitlements`; `.github/workflows/macos-release.yml` | `platform/macos_test` |
+| iPhone app: screens (search, results, details, settings) | `ui/companion/` | `ui/companion_test` |
+| Companion search: wildcards, default fields; query | `domain/specimen_search.dart`; `data/specimen_repository.dart` `search` | `*/specimen_search_test` |
+| Companion copy and settings: phone files, browser | `data/companion_storage.dart` (`CompanionFiles`, `VfsCompanionStorage`, `web_companion_storage.dart`) | `data/specimen_search_test` |
+| Web app: entry, service worker, SQLite, Pages | `lib/main_web.dart`, `web/`, `tool/build_sqlite_wasm.sh`, `.github/workflows/web.yml` | `platform/web_test` |
+| iPhone name, bundle id | `ios/Runner/Info.plist`, `ios/Runner.xcodeproj` | `platform/ios_test` |
 
 Test helpers: `support/legacy_fixture.dart` (`TestCollection`: records 1, 2, 5)
 and `support/app_harness.dart` (`pumpHome`, `press`, `enter`, `fieldText`).
@@ -93,42 +97,37 @@ table also needs a `FieldTable` value and a `_saveSideTable` call.
 **Change the schema.** Add `102: _name` to `_migrations`. Do not regenerate
 `assets/empty_collection.db`: new databases are upgraded when created.
 
-**Fix a bug.** Write a failing test in the file from the table, fix, run that
-file, then run the full report.
-
 ## Things that are easy to get wrong
 
-- `SpecNum` is the **sequence number**: primary key, assigned in
-  `SpecimenRepository.save`, never reused (`specimen_sequence` holds the highest
-  given out). `SpecId` is the user's **specimen number**: unique text, by default
-  the sequence number.
+- `SpecNum` is the **sequence number**: primary key, set in `SpecimenRepository.save`,
+  never reused (`specimen_sequence`). `SpecId` is the user's unique **specimen number**.
 - `Cust1`–`Cust10`, `Dimension` (= mass), `Mine` (= place) and `AcqLoc` (= from)
   are old column names; `SpecimenField` maps them.
 - Show a field's label with `Configuration.labelOf`, never `field.label`, and skip it
   unless `isShown`. A field with a non-empty list is a dropdown, whatever it is.
 - Labels and hidden fields are `config_data` rows (`FieldLabel`, `FieldHidden`) by
-  column name. SASKlithic's `SpecLbl`, `SpecFieldVis` and `SpecList` are not used.
-- Label measurements are millimetres; type sizes are points. The designer and the
-  PDF both lay out text with `LabelFonts.fit`; keep it so, or they will differ.
-  Fonts are bundled in `assets/fonts`; a new one needs a `LabelFont` value,
-  its licence, and a check of its line spacing (the serif has its own).
+  column name, not SASKlithic's `SpecLbl`, `SpecFieldVis`, `SpecList`.
+- Label sizes are mm, type points. Designer and PDF both use `LabelFonts.fit`. A new
+  font in `assets/fonts` needs a `LabelFont` value, its licence and a line-spacing check.
 - State and nation abbreviations come from the `state` and `nation` tables through
   `LookupRepository.labelNames`; without one the full name is printed.
 - Label designs and print settings are `config_data` rows (`LabelDesign`,
   `LabelSettings`) holding JSON; a new property must be optional when read.
-- Widget tests that open a label window need `setUpAll(LabelFonts.load)`.
-- Schema version is `user_version`: SASKlithic uses 3, this app 100 and up. That
-  is how original files are recognised and refused.
+- Widget tests that open a label window need `setUpAll(LabelFonts.load)`. In
+  lazy lists (field chooser) use `scrollUntilVisible` before `press`.
+- Schema `user_version`: SASKlithic 3, this app 100+; that is how originals are refused.
 - Specimen values are all text, `''` when blank. `Specimen` is immutable.
-- Increase `_formRevision` in the controller when values change other than by
-  typing, or the text fields keep showing the old text.
+- Increase `_formRevision` when values change other than by typing, or fields go stale.
 - Triggers keep the FTS tables current; app code must not write to them.
-- Import widgets from `package:material_ui/material_ui.dart`, not
-  `flutter/material.dart`.
+- Import widgets from `package:material_ui/material_ui.dart`, not `flutter/material.dart`.
 - In widget tests use `press`/`enter`: they handle scrolling and duplicate text.
-- The Mac app is not sandboxed: it reopens the last database and photos by
-  saved path, which a sandboxed app cannot do after a restart. Keep it so.
-- The Mac app is unsigned; Gatekeeper blocks it until the user chooses Open.
+- The Mac app is unsigned and not sandboxed (it reopens files by saved path).
+- `CompanionApp` opens only its own copy (`CompanionStorage`): `main.dart` on
+  iOS, `main_web.dart` in a browser. Native iPhone installs expire in 7 days.
+- Web-reachable code uses `package:sqlite3/common.dart` (`CommonDatabase`), not
+  `sqlite3.dart` or files. `AppDatabase.open` is native only; browsers use `adopt`.
+- Collections are UTF-16; the published `sqlite3.wasm` cannot read them. Keep
+  `web/sqlite3.wasm` from `tool/build_sqlite_wasm.sh`, matching `pubspec.lock`.
 
 ## Keep this file current
 In the same change as any update to the app, before finishing:
@@ -141,9 +140,10 @@ In the same change as any update to the app, before finishing:
 4. Add one line to the top of the list below; keep only the latest 10.
 
 ### Recent changes
+
+- 2026-12-24: companion app: iPhone (`ios/`) and web (`web/`, `main_web.dart`).
 - 2026-12-24: fields joined on one label line; state and nation abbreviations.
 - 2026-12-24: label text colors; black labels for fluorescent paper (`glows`).
 - 2026-12-24: traditional serif label font (STIX General).
-- 2026-12-24: label designer, selecting several specimens, printing label sheets
-  (`pdf`, `printing`).
+- 2026-12-24: label designer, multi-select, label sheet printing (`printing`).
 - 2026-12-24: Configuration window (labels, shown fields, lists; no schema change).

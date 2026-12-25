@@ -43,6 +43,7 @@ dependencies:
   # Label sheets: PDF pages, and the print dialog of every platform.
   pdf: ^3.14.0
   printing: ^6.0.0
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

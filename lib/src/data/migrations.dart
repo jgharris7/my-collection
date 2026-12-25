@@ -1,4 +1,4 @@
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
 
 import '../domain/month_year.dart';
 import '../domain/rich_text.dart';
@@ -10,7 +10,7 @@ const firstAppSchemaVersion = 100;
 
 /// Migrations by the version they produce. Never edit one after release; add
 /// another.
-final Map<int, void Function(Database)> _migrations = {
+final Map<int, void Function(CommonDatabase)> _migrations = {
   100: _createFromLegacy,
   101: _addSequence,
 };
@@ -18,7 +18,7 @@ final Map<int, void Function(Database)> _migrations = {
 int get currentSchemaVersion => _migrations.keys.last;
 
 /// Brings [db] up to [currentSchemaVersion]. Each step is all-or-nothing.
-void migrate(Database db) {
+void migrate(CommonDatabase db) {
   for (final MapEntry(key: version, value: apply) in _migrations.entries) {
     if (db.userVersion >= version) continue;
     runInTransaction(db, () {
@@ -39,7 +39,7 @@ const _legacyTables = [
   'taxonomy',
 ];
 
-void _createFromLegacy(Database db) {
+void _createFromLegacy(CommonDatabase db) {
   final tables = {
     for (final row in db.select(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
@@ -62,7 +62,7 @@ void _createFromLegacy(Database db) {
 
 /// Trims stray spaces, makes dates sortable and makes notes searchable. The
 /// original formatted notes are kept in LegacyNotesHtml.
-void _cleanSpecimens(Database db) {
+void _cleanSpecimens(CommonDatabase db) {
   final textColumns = [
     for (final row in db.select('PRAGMA table_info(specimens)'))
       if (row['type'] == 'TEXT') row['name'] as String,
@@ -88,7 +88,7 @@ void _cleanSpecimens(Database db) {
   _convertNotes(db, 'specimens', 'SpecNum', 'Notes');
 }
 
-void _cleanMinerals(Database db) {
+void _cleanMinerals(CommonDatabase db) {
   db
     ..execute('ALTER TABLE minerals ADD COLUMN LegacyNotesHtml TEXT')
     ..execute(
@@ -98,7 +98,7 @@ void _cleanMinerals(Database db) {
   _convertNotes(db, 'minerals', 'MinId', 'Min_Notes');
 }
 
-void _convertNotes(Database db, String table, String key, String column) {
+void _convertNotes(CommonDatabase db, String table, String key, String column) {
   for (final row in db.select(
     "SELECT $key AS id, $column AS notes FROM $table WHERE $column LIKE '<%'",
   )) {
@@ -112,7 +112,7 @@ void _convertNotes(Database db, String table, String key, String column) {
   }
 }
 
-void _checkSpecimenNumbers(Database db) {
+void _checkSpecimenNumbers(CommonDatabase db) {
   final duplicates = db.select(
     'SELECT SpecId FROM specimens GROUP BY SpecId COLLATE NOCASE '
     "HAVING count(*) > 1 OR SpecId IS NULL OR SpecId = ''",
@@ -131,7 +131,7 @@ void _checkSpecimenNumbers(Database db) {
 
 /// Remembers the highest sequence number (`SpecNum`) ever given out, so that
 /// deleting the newest specimen does not make its number available again.
-void _addSequence(Database db) => db.execute('''
+void _addSequence(CommonDatabase db) => db.execute('''
 CREATE TABLE specimen_sequence (
   Id INTEGER PRIMARY KEY NOT NULL CHECK (Id = 1),
   LastNumber INTEGER NOT NULL

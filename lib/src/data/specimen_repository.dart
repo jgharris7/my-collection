@@ -1,7 +1,8 @@
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
 
 import '../domain/specimen.dart';
 import '../domain/specimen_field.dart';
+import '../domain/specimen_search.dart';
 import '../domain/specimen_type.dart';
 import 'app_database.dart';
 import 'full_text_query.dart';
@@ -72,6 +73,14 @@ class CollectionRow {
   String operator [](CollectionColumn column) => _cells[column.index];
 }
 
+/// A row of a search: the values of the asked-for fields, in order.
+class SearchRow {
+  const SearchRow(this.specNum, this.values);
+
+  final int specNum;
+  final List<String> values;
+}
+
 /// Thrown when saving a specimen number that another specimen already has.
 class DuplicateSpecimenNumberException implements Exception {
   const DuplicateSpecimenNumberException(this.specId);
@@ -87,7 +96,7 @@ class SpecimenRepository {
 
   final AppDatabase _database;
 
-  Database get _db => _database.raw;
+  CommonDatabase get _db => _database.raw;
 
   /// The sequence number the next new specimen will get: one more than the
   /// number of specimens ever entered, including any since deleted.
@@ -244,6 +253,54 @@ class SpecimenRepository {
     ];
   }
 
+  /// The [fields] of the specimens matching [search], sorted by [sortBy];
+  /// with [only], of that specimen if it matches. The period is shown by name.
+  List<SearchRow> search(
+    SpecimenSearch search, {
+    required List<SpecimenField> fields,
+    SpecimenField sortBy = SpecimenField.specId,
+    bool ascending = true,
+    int? only,
+  }) {
+    final conditions = <String>[if (only != null) 'SpecNum = ?'];
+    final arguments = <Object>[?only];
+    for (final MapEntry(key: field, value: text) in search.patterns.entries) {
+      final pattern = toLikePattern(text);
+      if (pattern == null) continue;
+      conditions.add(
+        "TRIM(COALESCE(${_searchColumn(field)}, '')) LIKE ? ESCAPE '\\'",
+      );
+      arguments.add(pattern);
+    }
+    for (final MapEntry(key: field, value: range) in search.ranges.entries) {
+      if (range.isEmpty) continue;
+      final number = _numberOf(field.column);
+      conditions.add("${field.column} GLOB '*[0-9]*'");
+      if (range.min case final min?) {
+        conditions.add('$number >= ?');
+        arguments.add(min);
+      }
+      if (range.max case final max?) {
+        conditions.add('$number <= ?');
+        arguments.add(max);
+      }
+    }
+    final sortColumn = _searchColumn(sortBy);
+    final rows = _db.select(
+      'SELECT SpecNum, ${fields.map(_searchColumn).join(', ')} '
+      'FROM specimen_view '
+      '${conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')} '}'
+      '${orderByClause(sortColumn, tieBreaker: 'SpecNum', ascending: ascending, numeric: sortBy.numeric)}',
+      arguments,
+    );
+    return [
+      for (final row in rows)
+        SearchRow(row['SpecNum'] as int, [
+          for (final field in fields) _text(row[_searchColumn(field)]).trim(),
+        ]),
+    ];
+  }
+
   void setFlag(Iterable<int> specNums, {required bool flagged}) {
     final statement = _db.prepare(
       'UPDATE specimens SET Flag = ? WHERE SpecNum = ?',
@@ -261,3 +318,11 @@ class SpecimenRepository {
 }
 
 String _text(Object? value) => value?.toString() ?? '';
+
+/// The column of [field] in `specimen_view`, showing the period by name.
+String _searchColumn(SpecimenField field) =>
+    field == SpecimenField.period ? 'PeriodName' : field.column;
+
+/// [column] as a number, ignoring `$` and thousands separators.
+String _numberOf(String column) =>
+    "CAST(REPLACE(REPLACE($column, '\$', ''), ',', '') AS REAL)";
