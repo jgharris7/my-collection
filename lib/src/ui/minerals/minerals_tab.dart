@@ -10,9 +10,12 @@ import 'mineral_dialog.dart';
 
 /// The mineral reference table.
 class MineralsTab extends StatefulWidget {
-  const MineralsTab({super.key, required this.repository});
+  const MineralsTab({super.key, required this.repository, this.revision = 0});
 
   final MineralRepository repository;
+
+  /// Changes when minerals were changed elsewhere, so the table reloads.
+  final int revision;
 
   @override
   State<MineralsTab> createState() => _MineralsTabState();
@@ -32,6 +35,12 @@ class _MineralsTabState extends State<MineralsTab> {
   void initState() {
     super.initState();
     _reload();
+  }
+
+  @override
+  void didUpdateWidget(MineralsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.revision != oldWidget.revision) _reload();
   }
 
   @override

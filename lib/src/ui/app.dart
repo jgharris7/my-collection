@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
@@ -6,12 +7,17 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
+import '../data/backup.dart';
 import '../data/collection_store.dart';
 import '../data/legacy_importer.dart';
 import '../data/new_database.dart';
 import '../data/settings_store.dart';
+import '../data/sync/sync_controller.dart';
+import '../data/sync/sync_engine.dart';
+import '../data/sync/sync_server.dart';
 import 'common/dialogs.dart';
 import 'home_page.dart';
+import 'sync/pair_form.dart';
 
 const _databaseFiles = XTypeGroup(
   label: 'Databases',
@@ -36,6 +42,8 @@ class MyCollectionApp extends StatelessWidget {
     required this.settings,
     this.databasePath,
     this.newFilePicker = pickNewDatabaseFile,
+    this.serverFactory = HttpSyncServer.new,
+    this.pair = HttpSyncServer.pair,
   });
 
   final SettingsStore settings;
@@ -43,6 +51,8 @@ class MyCollectionApp extends StatelessWidget {
   /// Overrides the remembered database.
   final String? databasePath;
   final NewFilePicker newFilePicker;
+  final SyncServerFactory serverFactory;
+  final PairDevice pair;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -56,6 +66,8 @@ class MyCollectionApp extends StatelessWidget {
       settings: settings,
       databasePath: databasePath,
       newFilePicker: newFilePicker,
+      serverFactory: serverFactory,
+      pair: pair,
     ),
   );
 }
@@ -65,12 +77,16 @@ class _DatabaseGate extends StatefulWidget {
   const _DatabaseGate({
     required this.settings,
     required this.newFilePicker,
+    required this.serverFactory,
+    required this.pair,
     this.databasePath,
   });
 
   final SettingsStore settings;
   final String? databasePath;
   final NewFilePicker newFilePicker;
+  final SyncServerFactory serverFactory;
+  final PairDevice pair;
 
   @override
   State<_DatabaseGate> createState() => _DatabaseGateState();
@@ -81,10 +97,12 @@ class _DatabaseGateState extends State<_DatabaseGate> {
   late final AppLifecycleListener _lifecycle;
   CollectionStore? _store;
   String? _error;
+  late final Timer _backupTimer;
 
   @override
   void initState() {
     super.initState();
+    _backupTimer = Timer.periodic(const Duration(hours: 1), (_) => _backUp());
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async =>
           await _home.currentState?.confirmLeaving() ?? true
@@ -95,6 +113,8 @@ class _DatabaseGateState extends State<_DatabaseGate> {
     if (path == null) return;
     try {
       _store = CollectionStore(AppDatabase.open(path));
+      // Also reports a failure, which needs the page to be there.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _backUp());
     } on Exception catch (error) {
       _error = '$error';
     }
@@ -102,10 +122,69 @@ class _DatabaseGateState extends State<_DatabaseGate> {
 
   @override
   void dispose() {
+    _backupTimer.cancel();
     _lifecycle.dispose();
     _store?.close();
     super.dispose();
   }
+
+  void _backUp() {
+    final folder = widget.settings.backupFolder;
+    final database = _store?.database;
+    if (folder == null || database == null || !mounted) return;
+    try {
+      backUp(database, folder);
+    } on DatabaseException catch (error) {
+      showMessage(context, error.message);
+    }
+  }
+
+  /// Downloads the online collection into a new file, and opens it.
+  Future<void> _receiveCollection(Pairing pairing, Uri address) async {
+    final server = widget.serverFactory(address, pairing.key);
+    AppDatabase? database;
+    var created = false;
+    String? path;
+    try {
+      path = await _chooseNewFile('Save collection here');
+      if (path == null) {
+        await SyncController.cancelThisDevice(server);
+        return;
+      }
+      createDatabase(template: await _template(), destination: path);
+      created = true;
+      database = AppDatabase.open(path);
+      CollectionStore(database).sync.prepareToReceive(pairing.collection);
+      if (mounted) showMessage(context, 'Downloading the collection…');
+      await SyncEngine(database, server).run();
+      database.close();
+      database = null;
+      widget.settings.setLink(pairing.collection, (
+        address: '$address',
+        key: pairing.key,
+        paused: false,
+      ));
+      created = false;
+      _open(path);
+      if (mounted) showMessage(context, 'Downloaded the collection to $path');
+    } on Exception catch (error) {
+      database?.close();
+      // Half a collection is of no use.
+      if (created) File(path!).deleteSync();
+      try {
+        await SyncController.cancelThisDevice(server);
+      } on SyncException {
+        // Another device can cancel it.
+      }
+      if (mounted) showMessage(context, '$error');
+    } finally {
+      server.close();
+    }
+  }
+
+  Future<Uint8List> _template() async => Uint8List.sublistView(
+    await rootBundle.load('assets/empty_collection.db'),
+  );
 
   void _open(String path) {
     final store = CollectionStore(AppDatabase.open(path));
@@ -141,11 +220,7 @@ class _DatabaseGateState extends State<_DatabaseGate> {
     final path = await _chooseNewFile('Create database here');
     if (path == null) return;
     try {
-      final template = await rootBundle.load('assets/empty_collection.db');
-      createDatabase(
-        template: Uint8List.sublistView(template),
-        destination: path,
-      );
+      createDatabase(template: await _template(), destination: path);
       _open(path);
       if (mounted) showMessage(context, 'Created $path');
     } on Exception catch (error) {
@@ -189,6 +264,10 @@ class _DatabaseGateState extends State<_DatabaseGate> {
           onOpenDatabase: _chooseDatabase,
           onImportDatabase: _importDatabase,
           onExit: () => exit(0),
+          settings: widget.settings,
+          onReceiveCollection: _receiveCollection,
+          serverFactory: widget.serverFactory,
+          pair: widget.pair,
         );
 
   Widget _welcome(BuildContext context) => Scaffold(

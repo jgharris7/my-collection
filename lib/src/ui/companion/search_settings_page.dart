@@ -1,38 +1,45 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/companion_storage.dart';
 import '../../domain/configuration.dart';
 import '../../domain/specimen_field.dart';
 import '../../domain/specimen_search.dart';
+import '../sync/sync_panel.dart';
+import 'companion_session.dart';
 
-/// Chooses the search fields and the table columns, and loads a new copy of
-/// the database.
+/// Chooses the search fields and the table columns, and where the collection
+/// comes from.
 class SearchSettingsPage extends StatefulWidget {
   const SearchSettingsPage({
     super.key,
-    required this.storage,
-    required this.configuration,
+    required this.session,
     required this.onCopyDatabase,
+    required this.onOpenSync,
+    this.onExport,
   });
 
-  final CompanionStorage storage;
-  final Configuration configuration;
+  final CompanionSession session;
   final VoidCallback onCopyDatabase;
+  final VoidCallback onOpenSync;
+
+  /// Null where files cannot be saved.
+  final VoidCallback? onExport;
 
   @override
   State<SearchSettingsPage> createState() => _SearchSettingsPageState();
 }
 
 class _SearchSettingsPageState extends State<SearchSettingsPage> {
-  late var _settings = widget.storage.settings;
+  CompanionSession get _session => widget.session;
+  Configuration get _configuration => _session.store.configuration.current;
+  late var _settings = _session.storage.settings;
 
   void _save(SearchSettings settings) {
-    widget.storage.settings = settings;
+    _session.storage.settings = settings;
     setState(() => _settings = settings);
   }
 
   String _labels(List<SpecimenField> fields) =>
-      fields.map(widget.configuration.labelOf).join(', ');
+      fields.map(_configuration.labelOf).join(', ');
 
   Future<void> _choose(
     String title,
@@ -43,7 +50,7 @@ class _SearchSettingsPageState extends State<SearchSettingsPage> {
       builder: (_) => FieldChooserPage(
         title: title,
         chosen: chosen,
-        configuration: widget.configuration,
+        configuration: _configuration,
         onChanged: (fields) => _save(apply(fields)),
       ),
     ),
@@ -51,7 +58,8 @@ class _SearchSettingsPageState extends State<SearchSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final copiedAt = widget.storage.copiedAt;
+    final copiedAt = _session.storage.copiedAt;
+    final isConnected = _session.sync.link != null;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
@@ -83,16 +91,34 @@ class _SearchSettingsPageState extends State<SearchSettingsPage> {
           ),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.folder_open),
-            title: const Text('Load a new copy of the database'),
-            subtitle: copiedAt == null
-                ? null
-                : Text('This copy was loaded ${_date(copiedAt)}'),
-            onTap: () {
-              Navigator.of(context).pop();
-              widget.onCopyDatabase();
-            },
+            leading: const Icon(Icons.sync),
+            title: Text(isConnected ? 'Sync' : 'Connect to my collection'),
+            subtitle: Text(
+              isConnected
+                  ? syncStatusText(context, _session.sync)
+                  : 'Gets changes by itself, and lets you add and edit',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.onOpenSync,
           ),
+          if (widget.onExport case final onExport?)
+            ListTile(
+              leading: const Icon(Icons.save_alt),
+              title: const Text('Save a copy as a file'),
+              subtitle: const Text('A database that the computer can open'),
+              onTap: onExport,
+            ),
+          if (!isConnected)
+            ListTile(
+              leading: const Icon(Icons.folder_open),
+              title: const Text('Load a new copy of the database'),
+              subtitle: copiedAt == null
+                  ? null
+                  : Text('This copy was loaded ${_date(copiedAt)}'),
+              onTap: () {
+                widget.onCopyDatabase();
+              },
+            ),
         ],
       ),
     );

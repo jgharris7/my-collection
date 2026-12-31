@@ -33,6 +33,9 @@ class ConfigurationRepository {
 
   Configuration get current => _current;
 
+  /// Reads it again after sync changed it.
+  void reload() => _current = _load();
+
   Configuration _load() {
     final labels = _byColumn(_labelKey);
     final hidden = _byColumn(_hiddenKey);

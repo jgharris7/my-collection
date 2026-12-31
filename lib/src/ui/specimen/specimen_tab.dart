@@ -7,6 +7,7 @@ import '../../domain/specimen_type.dart';
 import '../common/dialogs.dart';
 import '../common/form_inputs.dart';
 import '../common/toolbar.dart';
+import 'new_place_dialog.dart';
 import 'photo_panel.dart';
 import 'specimen_controller.dart';
 import 'specimen_form.dart';
@@ -53,29 +54,8 @@ class _SpecimenTabState extends State<SpecimenTab> {
     showMessage(context, _controller.errors.values.join('\n'));
   }
 
-  Future<NewPlaceAnswer> _askAboutNewPlace(String kind, String name) async =>
-      await showDialog<NewPlaceAnswer>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('New $kind'),
-          content: Text(
-            '"$name" is not in the table of locations. Add it?\n\n'
-            'If you choose "Don\'t add", it is saved with this specimen only.',
-          ),
-          actions: [
-            for (final (label, answer) in const [
-              ('Cancel', NewPlaceAnswer.cancel),
-              ("Don't add", NewPlaceAnswer.dontAdd),
-              ('Add', NewPlaceAnswer.add),
-            ])
-              TextButton(
-                onPressed: () => Navigator.pop(context, answer),
-                child: Text(label),
-              ),
-          ],
-        ),
-      ) ??
-      NewPlaceAnswer.cancel;
+  Future<NewPlaceAnswer> _askAboutNewPlace(String kind, String name) =>
+      askAboutNewPlace(context, kind, name);
 
   Future<void> _cancel() async {
     if (_controller.isModified &&

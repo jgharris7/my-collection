@@ -81,6 +81,17 @@ class CollectionTabState extends State<CollectionTab> {
     super.dispose();
   }
 
+  /// Keeps the same specimens selected after sync gave some another number.
+  void renumber(Map<int, int> renumbered) {
+    if (renumbered.isEmpty) return;
+    Set<int> moved(Set<int> numbers) => {
+      for (final number in numbers) renumbered[number] ?? number,
+    };
+    _selection = moved(_selection);
+    _beforeRange = moved(_beforeRange);
+    _selected = renumbered[_selected] ?? _selected;
+  }
+
   List<CollectionColumn> get _columns => [
     for (final column in CollectionColumn.values)
       if (column.field == null || widget.configuration.isShown(column.field!))

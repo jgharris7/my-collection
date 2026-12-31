@@ -1,0 +1,19 @@
+{
+  "name": "my-collection-sync",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test",
+    "local": "node src/local.js",
+    "dev": "wrangler dev",
+    "schema": "wrangler d1 execute my-collection-sync --remote --yes --file schema.sql",
+    "deploy": "wrangler deploy",
+    "code": "node src/pair.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

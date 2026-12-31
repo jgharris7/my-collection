@@ -164,6 +164,31 @@ void main() {
         expect(store.specimens.allSpecNums(), [1, 2, 5]);
       });
 
+      test(
+        '($kind) keeps edits and the sync key, and can be exported',
+        () async {
+          final store = await loadCollection();
+          const link = (
+            address: 'https://a.example',
+            key: 'secret',
+            paused: true,
+          );
+          storage.setLink('one', link);
+          store.specimens.delete(1);
+          await storage.flush();
+          store.close();
+          final again = reopen();
+          expect(again.linkOf('one'), link);
+          final file = File(p.join(folder.path, 'exported.db'))
+            ..writeAsBytesSync(again.read());
+          final exported = CollectionStore(AppDatabase.open(file.path));
+          expect(exported.specimens.allSpecNums(), [2, 5]);
+          exported.close();
+          again.setLink('one', null);
+          expect(reopen().linkOf('one'), isNull);
+        },
+      );
+
       test('($kind) refuses an original SASKlithic database', () async {
         final legacy = p.join(folder.path, 'legacy.db');
         createLegacyDatabase(legacy);

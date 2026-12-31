@@ -10,7 +10,7 @@ import 'src/ui/companion/companion_app.dart';
 
 /// Starts the app. A database path may be given as the first argument.
 ///
-/// On a phone it starts the companion app, which searches a copy.
+/// On a phone it starts the companion app, which keeps its own copy.
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isIOS || Platform.isAndroid) {

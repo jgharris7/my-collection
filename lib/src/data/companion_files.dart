@@ -8,6 +8,7 @@ import '../domain/specimen_search.dart';
 import 'app_database.dart';
 import 'collection_store.dart';
 import 'companion_storage.dart';
+import 'sync/sync_links.dart';
 
 /// The phone app's files in its own folder (iPhone, Android).
 class CompanionFiles implements CompanionStorage {
@@ -44,6 +45,35 @@ class CompanionFiles implements CompanionStorage {
     }
     incoming.renameSync(databasePath);
     return open();
+  }
+
+  @override
+  Uint8List read() => File(databasePath).readAsBytesSync();
+
+  @override
+  Future<void> flush() async {} // Written to disk by SQLite itself.
+
+  File get _linksFile => File(p.join(folder, 'sync.json'));
+
+  Map<String, dynamic> _readLinks() {
+    try {
+      return jsonDecode(_linksFile.readAsStringSync()) as Map<String, dynamic>;
+    } on Object {
+      return {}; // Not paired yet.
+    }
+  }
+
+  @override
+  SyncLink? linkOf(String collection) => readSyncLink(_readLinks()[collection]);
+
+  @override
+  void setLink(String collection, SyncLink? link) {
+    final links = {..._readLinks(), collection: writeSyncLink(link)}
+      ..removeWhere((_, value) => value == null);
+    Directory(folder).createSync(recursive: true);
+    File('${_linksFile.path}.partial')
+      ..writeAsStringSync(jsonEncode(links), flush: true)
+      ..renameSync(_linksFile.path);
   }
 
   @override

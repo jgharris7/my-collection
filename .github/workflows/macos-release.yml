@@ -19,6 +19,9 @@ jobs:
         with:
           channel: stable
           cache: true
+      - uses: actions/setup-node@v4 # The tests run the sync service.
+        with:
+          node-version: 24
       - run: flutter pub get
       - run: flutter test
       - run: flutter build macos --release

@@ -59,6 +59,12 @@ class SpecimenController extends ChangeNotifier {
       ? null
       : shown!.specNum ?? store.specimens.nextSequenceNumber();
 
+  /// Whether that number can still change, when the specimen is synced.
+  bool get isProvisional =>
+      store.sync.isSetUp &&
+      shown != null &&
+      (shown!.specNum == null || store.sync.isProvisional(shown!.specNum!));
+
   int get count => _specNums.length;
   int get index => _saved == null ? -1 : _specNums.indexOf(_saved!.specNum!);
 
@@ -265,9 +271,7 @@ class SpecimenController extends ChangeNotifier {
     store.specimens.delete(saved.specNum!);
     _specNums = store.specimens.allSpecNums();
     if (_specNums.isEmpty) {
-      _saved = null;
-      _photos = const [];
-      _formRevision++;
+      _showNothing();
     } else {
       _load(_specNums[position.clamp(0, _specNums.length - 1)]);
     }
@@ -289,11 +293,30 @@ class SpecimenController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Picks up flags changed in the Collection tab.
-  void refresh() {
-    if (isEditing || _saved == null) return;
-    _load(_saved!.specNum!);
+  /// Picks up changes made elsewhere: flags set in the Collection tab, or
+  /// anything by sync, which may give specimens another number.
+  void refresh({Map<int, int> renumbered = const {}}) {
+    if (isEditing) return;
+    final position = index;
+    final specNum = _saved?.specNum;
+    _specNums = store.specimens.allSpecNums();
+    if (_specNums.isEmpty) {
+      _showNothing();
+    } else {
+      final wanted = renumbered[specNum] ?? specNum;
+      _load(
+        _specNums.contains(wanted)
+            ? wanted!
+            : _specNums[position.clamp(0, _specNums.length - 1)],
+      );
+    }
     notifyListeners();
+  }
+
+  void _showNothing() {
+    _saved = null;
+    _photos = const [];
+    _formRevision++;
   }
 
   void _load(int specNum) {

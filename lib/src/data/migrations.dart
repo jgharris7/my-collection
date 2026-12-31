@@ -3,6 +3,7 @@ import 'package:sqlite3/common.dart';
 import '../domain/month_year.dart';
 import '../domain/rich_text.dart';
 import 'app_database.dart';
+import 'sync/sync_schema.dart';
 
 /// SASKlithic uses small `user_version` numbers (3 at the time of writing).
 /// Ours start at 100, which is how the two kinds of file are told apart.
@@ -13,6 +14,7 @@ const firstAppSchemaVersion = 100;
 final Map<int, void Function(CommonDatabase)> _migrations = {
   100: _createFromLegacy,
   101: _addSequence,
+  102: _addSync,
 };
 
 int get currentSchemaVersion => _migrations.keys.last;
@@ -142,6 +144,8 @@ CREATE TRIGGER specimens_sequence AFTER INSERT ON specimens BEGIN
   UPDATE specimen_sequence SET LastNumber = max(LastNumber, new.SpecNum);
 END;
 ''');
+
+void _addSync(CommonDatabase db) => db.execute(createSyncSchema());
 
 /// `specimens` keeps the attributes common to all types. Attributes that only
 /// some types have are in side tables, one row per specimen at most.

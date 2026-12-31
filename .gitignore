@@ -76,3 +76,8 @@ desktop.ini
 *.db-shm
 *.partial
 !assets/empty_collection.db
+
+# The sync service
+node_modules/
+.wrangler/
+.dev.vars*

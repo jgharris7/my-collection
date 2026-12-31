@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/collection_store.dart';
+import '../data/settings_store.dart';
+import '../data/sync/sync_controller.dart';
+import '../data/sync/sync_server.dart';
 import '../labels/label_fonts.dart';
 import 'collection/collection_tab.dart';
 import 'common/dialogs.dart';
@@ -12,6 +15,9 @@ import 'minerals/minerals_tab.dart';
 import 'specimen/photo_panel.dart';
 import 'specimen/specimen_controller.dart';
 import 'specimen/specimen_tab.dart';
+import 'sync/pair_form.dart';
+import 'sync/sync_dialog.dart';
+import 'sync/sync_panel.dart';
 
 /// The main window: menu bar and the Specimen, Collection and Minerals tabs.
 class HomePage extends StatefulWidget {
@@ -24,6 +30,11 @@ class HomePage extends StatefulWidget {
     required this.onExit,
     this.photoPicker = pickPhotos,
     this.labelOutput = const SystemLabelOutput(),
+    this.settings,
+    this.onReceiveCollection,
+    this.serverFactory = HttpSyncServer.new,
+    this.pair = HttpSyncServer.pair,
+    this.folderPicker = pickFolder,
   });
 
   final CollectionStore store;
@@ -33,6 +44,17 @@ class HomePage extends StatefulWidget {
   final VoidCallback onExit;
   final PhotoPicker photoPicker;
   final LabelOutput labelOutput;
+
+  /// Where the keys for sync and the backup folder are kept. Without it there
+  /// is no sync.
+  final SettingsStore? settings;
+
+  /// Makes a new collection from the online one, and opens it.
+  final Future<void> Function(Pairing pairing, Uri address)?
+  onReceiveCollection;
+  final SyncServerFactory serverFactory;
+  final PairDevice pair;
+  final FolderPicker folderPicker;
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -49,9 +71,43 @@ class HomePageState extends State<HomePage>
   );
   final _collection = GlobalKey<CollectionTabState>();
   int _revision = 0;
+  SyncController? _sync;
+  ModalRoute<Object?>? _route;
+  var _syncDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.settings case final settings?) {
+      _sync = SyncController(
+        store: widget.store,
+        links: settings,
+        serverFactory: widget.serverFactory,
+        // An open window may show, and would save, what sync has changed.
+        canSync: () =>
+            !_specimen.isEditing &&
+            (_syncDialogOpen || (_route?.isCurrent ?? true)),
+        onReceived: (outcome) => _showSynced(outcome.renumbered),
+      )..start();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  void _showSynced([Map<int, int> renumbered = const {}]) {
+    if (!mounted) return;
+    _collection.currentState?.renumber(renumbered);
+    setState(() => _revision++);
+    _specimen.refresh(renumbered: renumbered);
+  }
 
   @override
   void dispose() {
+    _sync?.dispose();
     _tabController.dispose();
     _specimen.dispose();
     super.dispose();
@@ -119,7 +175,76 @@ class HomePageState extends State<HomePage>
     );
   }
 
+  Future<void> _showSync() async {
+    final sync = _sync;
+    if (sync == null) return;
+    _syncDialogOpen = true;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => SyncDialog(
+        panel: SyncPanel(
+          sync: sync,
+          pair: widget.pair,
+          onPaired: _paired,
+          onSettled: _showSynced,
+        ),
+        database: widget.store.database,
+        settings: widget.settings!,
+        folderPicker: widget.folderPicker,
+      ),
+    );
+    _syncDialogOpen = false;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _paired(Pairing pairing, Uri address) async {
+    final sync = _sync!;
+    if (pairing.collection == widget.store.sync.collection) {
+      sync.setLink((address: '$address', key: pairing.key, paused: false));
+      return;
+    }
+    final count = widget.store.specimens.allSpecNums().length;
+    final confirmed = await confirm(
+      context,
+      title: pairing.empty
+          ? 'Upload this collection?'
+          : 'Download the online collection?',
+      message: pairing.empty
+          ? 'The sync service has no collection yet. This one, with $count '
+                'specimens, will be uploaded, and your other devices will '
+                'receive it.'
+          : 'It will be saved in a new file, which you choose now. The '
+                'collection that is open is not changed, and is not mixed with '
+                'the online one.',
+      action: pairing.empty ? 'Upload' : 'Download',
+    );
+    if (confirmed && pairing.empty) {
+      await sync.upload(pairing, address);
+    } else if (confirmed && widget.onReceiveCollection != null) {
+      if (mounted) Navigator.pop(context);
+      await widget.onReceiveCollection!(pairing, address);
+    } else {
+      final server = widget.serverFactory(address, pairing.key);
+      try {
+        await SyncController.cancelThisDevice(server);
+      } finally {
+        server.close();
+      }
+    }
+  }
+
   Future<void> _printLabels(List<int> specNums) async {
+    if (specNums.any(widget.store.sync.isProvisional) &&
+        !await confirm(
+          context,
+          title: 'Print provisional numbers?',
+          message:
+              'Some of these specimens have not been synced yet, so their '
+              'sequence numbers may still change.',
+          action: 'Print anyway',
+        )) {
+      return;
+    }
     final specimens = [
       for (final specNum in specNums) ?widget.store.specimens.find(specNum),
     ];
@@ -169,6 +294,7 @@ class HomePageState extends State<HomePage>
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
+            if (_sync case final sync?) _syncButton(sync),
             const SizedBox(width: 16),
           ],
         ),
@@ -200,12 +326,33 @@ class HomePageState extends State<HomePage>
                   onFlagsChanged: _specimen.refresh,
                 ),
               ),
-              _KeepAlive(child: MineralsTab(repository: widget.store.minerals)),
+              _KeepAlive(
+                child: MineralsTab(
+                  repository: widget.store.minerals,
+                  revision: _revision,
+                ),
+              ),
             ],
           ),
         ),
       ],
     ),
+  );
+
+  /// Shown once sync is set up.
+  Widget _syncButton(SyncController sync) => ListenableBuilder(
+    listenable: sync,
+    builder: (context, _) {
+      if (sync.status == SyncStatus.off) return const SizedBox();
+      final issues = sync.issueCount;
+      return TextButton.icon(
+        onPressed: _showSync,
+        icon: Icon(syncStatusIcon(sync.status), size: 18),
+        label: Text(
+          issues == 0 ? syncStatusText(context, sync) : '$issues to check',
+        ),
+      );
+    },
   );
 
   Widget _menuBar() => MenuBar(
@@ -264,6 +411,11 @@ class HomePageState extends State<HomePage>
             onPressed: _configure,
             child: const Text('Configuration…'),
           ),
+          if (_sync != null)
+            MenuItemButton(
+              onPressed: _showSync,
+              child: const Text('Sync and backups…'),
+            ),
           MenuItemButton(
             onPressed: _nameCollection,
             child: const Text('Name the collection…'),

@@ -2,8 +2,9 @@
 
 A desktop app for a collection of minerals, rocks and fossils, built from
 [docs/specs.md](docs/specs.md) with Flutter, SQLite and FTS5. It runs on Windows and macOS.
-On an iPhone the same code is a companion app that searches a copy of the
-collection; see [iPhone companion app](#iphone-companion-app).
+On a phone the same code is a companion app; see
+[Phone app](#phone-app). The devices can be kept the same: see
+[Sync between devices](#sync-between-devices).
 
 ## Use
 
@@ -58,25 +59,84 @@ it is not in the list. Double-click a row in Collection to open it.
 Missing values are left blank. Print one page on plain paper and hold it against a
 label sheet before using the sheet; print a saved PDF at actual size (100%).
 
-## iPhone companion app
+## Sync between devices
 
-The companion app only searches; it never changes the collection. It works on
-its own copy of the database, so it needs no connection once loaded. There are
-two ways to put it on an iPhone.
+Sync keeps the collection the same on a PC, a Mac and phones. It is optional:
+every device has a complete copy and works without a connection, and with sync
+off the app works as before. **Settings > Sync and backups…** shows how it is doing.
+
+- Devices exchange changes when the app opens, a few seconds after a change, and
+  every few minutes. Nothing is changed while you are editing.
+- Changes to different fields of a specimen on two devices are both kept. If the
+  same field was changed, the other device's value is used and both are listed
+  under **To check**, where you can choose yours instead.
+- A specimen added without a connection has a **provisional** sequence number. If
+  another device used it first, it gets the next free one, and so does the specimen
+  number if you left it at that number. Printing a label for one gives a warning.
+- Photos are not sent, only their links. Print settings stay on each computer.
+
+### Set up the online service (once)
+
+It runs in your own free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+Only you sign in to it; the app never sees your password. In a terminal, in the
+`server` folder (needs [Node.js](https://nodejs.org) 22.13 or newer):
+
+```sh
+npm install
+npx wrangler login     # opens your browser to sign in and approve
+npx wrangler d1 create my-collection-sync
+npm run schema         # makes the tables
+npm run deploy         # shows the address, https://….workers.dev
+npm run code           # shows a pairing code, for 10 minutes
+```
+
+If `d1 create` offers to add the database to `wrangler.jsonc`, answer no.
+
+1. On the computer with the collection, choose **Settings > Sync and backups…**,
+   enter the address and the code, and choose **Upload**.
+2. For each other device, choose **Add a device** there, and enter the address and
+   the new code on that device. A computer saves the collection in a new file; it
+   never mixes it with one that is open.
+
+Whoever has a pairing code can read and change the collection: do not send it by
+email or chat. If a device is lost, cancel it under **Devices**.
+
+The first upload of a collection with 1,671 specimens and 5,207 minerals writes
+about 21,500 database rows, and an edit about 4; the free plan allows 100,000 a day.
+Over the limit, changes wait until the next day.
+
+To stop using Cloudflare, choose **Turn sync off…**: the collection stays as it is.
+The service can also run elsewhere (`server/src/local.js` runs it on this computer).
+
+### Backups
+
+Under **Settings > Sync and backups…** choose a folder, such as one in OneDrive. A
+dated copy is saved there every day the app is used, and the last 30 are kept. Once
+sync is on, keep the collection itself outside OneDrive, which can disturb a
+database that is open.
+
+## Phone app
+
+The phone app has its own copy of the collection, so it also works without a
+connection. Connected to the online service, it follows the other devices by itself
+and can add (**+**), edit and delete specimens. Without the service it can search
+a database file. There are two ways to put it on an iPhone; an Android phone uses the
+web app.
 
 ### Web app (recommended)
 
 Runs in Safari from the Home Screen: no Apple account, no Developer Mode, and it
-does not expire. Your collection is never uploaded; it stays on the phone.
+does not expire. Your collection goes only to your own online service, if you use one.
 
-1. In Safari open `https://<GitHub user>.github.io/my-collection/` (published by
+1. In Safari (or Chrome on Android) open `https://<GitHub user>.github.io/my-collection/` (published by
    the *Web app* GitHub action on every push to `main`).
 2. Tap **Share → Add to Home Screen**, then **Add**. From now on open it from the
    **Collection** icon, not from Safari: the Home Screen app keeps its own copy.
-3. Load the collection as below. Once loaded it also works without a connection.
+3. Connect it, or load a file, as below.
 
-If the app is not opened for many weeks, iOS may clear its copy; just load it
-again.
+If the app is not opened for many weeks, iOS may clear its copy. The app sends every
+change as soon as it can, and warns if some have waited for more than a day; **⚙ → Save
+a copy as a file** then saves them.
 
 ### Native app (needs a free Apple ID and Developer Mode)
 
@@ -107,7 +167,14 @@ settings are kept.
    **Settings → General → VPN & Device Management**, tap your Apple ID, then
    **Trust**. Every 7 days, repeat step 5 (connect the phone first).
 
-### Load the collection
+### Connect to the collection
+
+1. On the computer choose **Settings > Sync and backups… > Add a device**.
+2. On the phone tap **Connect to my collection**, and enter the address and the code.
+
+The line at the top of the search page shows how sync is doing; tap it for details.
+
+### Or load a file, only to search
 
 1. Install the **OneDrive** app on the iPhone and sign in. It then appears in the
    **Files** app (if not, open Files → Browse → ⋯ → **Edit** and turn it on).
@@ -161,6 +228,8 @@ brew install cocoapods
 | Build the web app | `flutter build web -t lib/main_web.dart --no-web-resources-cdn` → `build/web` |
 | Try the web app on this computer | `flutter run -d chrome -t lib/main_web.dart` |
 | Rebuild `web/sqlite3.wasm` (after updating `sqlite3`) | `tool/build_sqlite_wasm.sh` |
+| Tests of the sync service | `cd server && npm test` |
+| Sync service on this computer | `cd server && npm run local` |
 | All tests, with a report per feature | `dart run tool/test_report.dart` |
 | End-to-end test of the real app | `flutter test integration_test -d windows` (or `-d macos`) |
 | Import from the command line | `dart run tool/import_legacy.dart <old.db> <new.db>` |
@@ -175,9 +244,11 @@ Working with an AI agent: it should start with [AGENTS.md](AGENTS.md).
 
 - `lib/src/domain` – specimen, mineral, dates, validation. No I/O.
 - `lib/src/data` – migrations, legacy import, one repository per subject.
+- `lib/src/data/sync` – sync without any user interface, shared by all devices.
 - `lib/src/ui` – one folder per tab, and shared inputs and table;
   `ui/companion` is the companion app, started by `main.dart` on a phone and
   by `main_web.dart` in a browser.
+- `server` – the online service: `service.js` does not depend on Cloudflare.
 
 ## Database
 
@@ -193,6 +264,7 @@ The original tables are kept. `specimens` holds what all types share, plus
 | `specimen_sequence` | the last sequence number (`SpecNum`) given out |
 | `specimen_photos` | links to image files |
 | `specimen_fts`, `mineral_fts` | full-text search, kept current by triggers |
+| `sync_state`, `sync_record`, `sync_issue` | what sync has sent, received and has to ask; filled by triggers once sync is set up |
 
 The import also trims stray spaces, converts `M/D/YYYY` dates to `YYYY-MM-DD`, and
 converts formatted notes to plain text, keeping the original in `LegacyNotesHtml`.

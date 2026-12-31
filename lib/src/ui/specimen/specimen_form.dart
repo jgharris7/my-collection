@@ -38,16 +38,19 @@ class SpecimenForm extends StatelessWidget {
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          // The number goes below the types if there is no room beside them.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: _TypeSelector(
-                  controller: controller,
-                  type: specimen.type,
+              _TypeSelector(controller: controller, type: specimen.type),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Sequence no. ${controller.sequenceNumber}'
+                  '${controller.isProvisional ? ' (provisional)' : ''}',
                 ),
               ),
-              const SizedBox(width: 10),
-              Text('Sequence no. ${controller.sequenceNumber}'),
             ],
           ),
           for (final section in sections)
@@ -85,18 +88,15 @@ class _TypeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: SegmentedButton<SpecimenType>(
-        segments: [
-          for (final type in SpecimenType.values)
-            ButtonSegment(value: type, label: Text(type.label)),
-        ],
-        selected: {type},
-        onSelectionChanged: controller.isEditing
-            ? (selection) => controller.setType(selection.single)
-            : null,
-      ),
+    child: SegmentedButton<SpecimenType>(
+      segments: [
+        for (final type in SpecimenType.values)
+          ButtonSegment(value: type, label: Text(type.label)),
+      ],
+      selected: {type},
+      onSelectionChanged: controller.isEditing
+          ? (selection) => controller.setType(selection.single)
+          : null,
     ),
   );
 }
@@ -278,13 +278,11 @@ class _AssociationFieldsState extends State<_AssociationFields> {
   }
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (var i = 0; i < associationSlots; i++) ...[
-        if (i > 0) const SizedBox(width: 10),
-        Expanded(
-          child: ValueTextField(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final fields = [
+        for (var i = 0; i < associationSlots; i++)
+          ValueTextField(
             label: '${widget.label} ${i + 1}',
             value: _parts[i],
             revision: widget.revision,
@@ -295,8 +293,16 @@ class _AssociationFieldsState extends State<_AssociationFields> {
               widget.onChanged(_parts);
             },
           ),
-        ),
-      ],
-    ],
+      ];
+      final isNarrow = constraints.maxWidth < SpecimenForm._narrowWidth;
+      return Flex(
+        direction: isNarrow ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: isNarrow
+            ? fields
+            : [for (final field in fields) Expanded(child: field)],
+      );
+    },
   );
 }

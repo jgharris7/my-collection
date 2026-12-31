@@ -1,0 +1,15 @@
+// Settings of the sync service at Cloudflare. No account names, ids or keys
+// belong here: `wrangler` finds the account from the user's own sign-in, and
+// the database by its name.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-collection-sync",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "observability": { "enabled": false },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "my-collection-sync" }
+  ]
+}

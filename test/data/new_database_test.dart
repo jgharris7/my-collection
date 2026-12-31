@@ -83,9 +83,15 @@ void main() {
       final before = collection.store.specimens.find(1);
       collection.store.close();
       // Put the file back as version 100 left it.
-      sqlite3.open(collection.databasePath)
-        ..execute('DROP TRIGGER specimens_sequence')
-        ..execute('DROP TABLE specimen_sequence')
+      final db = sqlite3.open(collection.databasePath);
+      for (final row in db.select(
+        "SELECT type, name FROM sqlite_master WHERE name GLOB 'sync_*' "
+        "OR name IN ('specimens_sequence', 'specimen_sequence') "
+        "ORDER BY type = 'table'",
+      )) {
+        db.execute('DROP ${row['type']} ${row['name']}');
+      }
+      db
         ..userVersion = 100
         ..close();
 

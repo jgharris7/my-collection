@@ -6,6 +6,7 @@ import 'lookup_repository.dart';
 import 'mineral_repository.dart';
 import 'photo_repository.dart';
 import 'specimen_repository.dart';
+import 'sync/sync_repository.dart';
 
 /// The repositories over one open database.
 class CollectionStore {
@@ -16,7 +17,8 @@ class CollectionStore {
       locations = LocationRepository(database),
       labels = LabelRepository(database),
       lookups = LookupRepository(database),
-      photos = PhotoRepository(database);
+      photos = PhotoRepository(database),
+      sync = SyncRepository(database);
 
   final AppDatabase database;
   final ConfigurationRepository configuration;
@@ -26,6 +28,7 @@ class CollectionStore {
   final LabelRepository labels;
   final LookupRepository lookups;
   final PhotoRepository photos;
+  final SyncRepository sync;
 
   void close() => database.close();
 }
