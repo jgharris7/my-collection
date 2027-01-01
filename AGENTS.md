@@ -120,6 +120,7 @@ devices need goes in `syncedTables`, and the migration must drop and recreate th
   `LabelSettings`) holding JSON; a new property must be optional when read.
 - Widget tests that open a label window need `setUpAll(LabelFonts.load)`. In
   lazy lists (field chooser) use `scrollUntilVisible` before `press`.
+- `CompanyName` and `ProductName` in `windows/runner/Runner.rc` locate the settings: never change them.
 - Schema `user_version`: SASKlithic 3, this app 100+; that is how originals are refused.
 - Specimen values are all text, `''` when blank. `Specimen` is immutable.
 - Increase `_formRevision` when values change other than by typing, or fields go stale.
@@ -142,8 +143,7 @@ In the same change as any update to the app, before finishing:
 3. If use, commands or tables changed, update `README.md` too. Add one line to the top of
    the list below; keep only the latest 10.
 ### Recent changes
-- 2027-01-01: MIT license; Mac releases (push a tag `v*`), checked to hold only the empty database.
-- 2026-12-31: setup guide, QR code and scanning, connecting from the welcome page.
-- 2026-12-31: sync service, sync, backups, phone editing (schema 102).
+- 2027-01-01: MIT license; Mac and Windows releases (`release.yml`, on a tag `v*`; raise the version in `pubspec.yaml` and `home_page.dart`).
+- 2026-12-31: sync service, sync, backups, phone editing (schema 102); setup guide, QR code.
 - 2026-12-24: companion app: iPhone (`ios/`) and web (`web/`, `main_web.dart`).
 - 2026-12-24: label designer, colors, sheet printing; Configuration window (no schema change).

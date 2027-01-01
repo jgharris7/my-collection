@@ -11,8 +11,16 @@ too, [set up sync](#set-it-up-once-about-5-minutes) and [scan the code](#connect
 
 ## Use
 
-On Windows run `build\windows\x64\runner\Release\my_collection.exe`. To use it on
-another PC, copy the whole `Release` folder.
+On Windows (10 or 11, 64-bit):
+
+1. Download `My-Collection-Windows.zip` from the
+   [latest release](https://github.com/jgharris7/my-collection/releases/latest).
+   Right-click it, choose **Extract All…**, and keep the whole **My Collection**
+   folder together, for example in your Documents.
+2. Open `my_collection.exe` in that folder. The app is free and not signed, so
+   Windows may say it protected your PC: click **More info**, then **Run anyway**.
+
+To update, close the app and replace that folder; do not keep your collection in it.
 
 On a Mac (macOS 12 or later, Apple silicon or Intel):
 
@@ -265,7 +273,7 @@ brew install cocoapods
 | Run | `flutter run -d windows` or `flutter run -d macos` |
 | Build for Windows | `dart run tool/build_release.dart` |
 | Build for Mac | `dart run tool/build_release.dart` → `build/macos/Build/Products/Release/My Collection.app` |
-| Build for Mac without Xcode | run the *Mac release* action on GitHub, or push a tag `v*` |
+| Build for Mac and Windows on GitHub | run the *Release* action to try it; to publish, raise the version in `pubspec.yaml` and `home_page.dart`, then push a tag `v*` |
 | Put the native app on a connected iPhone | `flutter run --release -d <phone id>` (see above) |
 | Check the native iPhone app compiles | `flutter build ios --release --no-codesign` |
 | Build the web app | `dart run tool/build_release.dart web` → `build/web` |

@@ -1,0 +1,123 @@
+# Builds the Mac and Windows apps. Run it from the Actions tab to try a build,
+# or push a tag such as v1.0.1 to also publish both zips as a GitHub release.
+# Nothing is published unless both builds succeed.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  WEB_APP: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4 # The tests run the sync service.
+        with:
+          node-version: 24
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build macos --release "--dart-define=WEB_APP=$WEB_APP"
+      - name: Check that the only database in the app is the empty one
+        run: |
+          cd "build/macos/Build/Products/Release/My Collection.app"
+          found=$(find . -type f \( -iname '*.db' -o -iname '*.sqlite*' \))
+          echo "$found"
+          test "$(echo "$found" | wc -l)" -eq 1
+          cmp "$found" "$GITHUB_WORKSPACE/assets/empty_collection.db"
+      - name: Zip the app
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --keepParent "My Collection.app" "$GITHUB_WORKSPACE/My-Collection-macOS.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: My-Collection-macOS
+          path: My-Collection-macOS.zip
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4 # The tests run the sync service.
+        with:
+          node-version: 24
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build windows --release "--dart-define=WEB_APP=$env:WEB_APP"
+      - name: Collect the app, with the Microsoft runtime that some PCs lack
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = New-Item -ItemType Directory 'package/My Collection'
+          Copy-Item build/windows/x64/runner/Release/* $app -Recurse
+          Copy-Item LICENSE "$app/LICENSE.txt"
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory |
+            Sort-Object FullName | Select-Object -Last 1
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$crt/$dll" $app
+          }
+          Get-ChildItem $app | Format-Table Name, Length
+      - name: Check that the only database in the app is the empty one
+        run: |
+          $found = @(Get-ChildItem package -Recurse -File |
+            Where-Object Name -Match '\.(db|sqlite.*)$')
+          $found.FullName
+          if ($found.Count -ne 1) { throw 'Expected one database' }
+          if ((Get-FileHash $found[0]).Hash -ne (Get-FileHash assets/empty_collection.db).Hash) {
+            throw 'It is not the empty database'
+          }
+      - name: Zip the app
+        run: Compress-Archive 'package/My Collection' My-Collection-Windows.zip
+      - name: Check that the zipped app starts
+        run: |
+          Expand-Archive My-Collection-Windows.zip trial
+          $app = Start-Process 'trial/My Collection/my_collection.exe' -PassThru
+          Start-Sleep 15
+          $app.Refresh()
+          if ($app.HasExited) { throw "The app stopped with code $($app.ExitCode)" }
+          "Window: $($app.MainWindowTitle)"
+          if ($app.MainWindowHandle -eq 0) { throw 'The app shows no window' }
+          Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: My-Collection-Windows
+          path: My-Collection-Windows.zip
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          files: |
+            My-Collection-macOS.zip
+            My-Collection-Windows.zip
+            LICENSE

@@ -1,16 +1,16 @@
 # Test report
 
-Run: 2027-01-01T08:23:53
+Run: 2027-01-01T09:11:03
 
-**271 passed, 0 failed, 1 skipped**
+**273 passed, 0 failed, 1 skipped**
 
 | Feature | Result | Tests |
 | --- | --- | --- |
 | Specimen form layout | PASSED | 3 of 3 |
 | Browsing specimens | PASSED | 4 of 4 |
 | Collection tab | PASSED | 7 of 7 |
-| Selecting specimens | PASSED | 4 of 4 |
 | Other | PASSED | 10 of 10 |
+| Selecting specimens | PASSED | 4 of 4 |
 | Sync on the desktop | PASSED | 8 of 8 |
 | A phone | PASSED | 4 of 4 |
 | Editing specimens | PASSED | 8 of 8 |
@@ -24,44 +24,45 @@ Run: 2027-01-01T08:23:53
 | Default specimen number | PASSED | 2 of 2 |
 | Configuration window | PASSED | 11 of 11 |
 | Entering localities | PASSED | 4 of 4 |
+| Windows release | PASSED | 2 of 2 |
 | iPhone app | PASSED | 2 of 2 |
 | Web app | PASSED | 3 of 3 |
 | Mac release | PASSED | 4 of 4 |
-| Label storage | PASSED | 4 of 4 |
 | Backups | PASSED | 3 of 3 |
 | Settings of this computer | PASSED | 1 of 1 |
+| Label storage | PASSED | 4 of 4 |
 | Label PDF | PASSED | 3 of 3 |
 | Configuration storage | PASSED | 6 of 6 |
 | Import into a new copy | PASSED | 7 of 7 |
 | Existing photos | PASSED | 1 of 1 |
-| Import of the real database | SKIPPED | 1 of 1 |
 | Photos of a specimen | PASSED | 1 of 1 |
-| Sync | PASSED | 5 of 5 |
+| Import of the real database | SKIPPED | 1 of 1 |
 | Label data | PASSED | 1 of 1 |
 | Setup of the online service | PASSED | 2 of 2 |
+| Sync | PASSED | 5 of 5 |
 | Sync conflicts | PASSED | 9 of 9 |
 | Sync with failures | PASSED | 15 of 15 |
 | New database | PASSED | 3 of 3 |
 | Database upgrade | PASSED | 1 of 1 |
-| Specimen search | PASSED | 6 of 6 |
 | Specimen storage | PASSED | 6 of 6 |
-| Phone database copy | PASSED | 10 of 10 |
 | Sequence number | PASSED | 4 of 4 |
 | Unique specimen number | PASSED | 3 of 3 |
 | Collection table | PASSED | 5 of 5 |
-| Month and year dates | PASSED | 4 of 4 |
-| Associated minerals | PASSED | 2 of 2 |
-| Legacy formatted text | PASSED | 3 of 3 |
-| Validation | PASSED | 4 of 4 |
 | Full-text search | PASSED | 4 of 4 |
 | Autocomplete | PASSED | 9 of 9 |
 | Dropdown values | PASSED | 2 of 2 |
 | New places | PASSED | 4 of 4 |
-| Wildcard search | PASSED | 4 of 4 |
-| Search settings | PASSED | 2 of 2 |
+| Specimen search | PASSED | 6 of 6 |
 | Mineral table | PASSED | 4 of 4 |
 | Photo links | PASSED | 1 of 1 |
 | Settings | PASSED | 1 of 1 |
+| Phone database copy | PASSED | 10 of 10 |
+| Wildcard search | PASSED | 4 of 4 |
+| Search settings | PASSED | 2 of 2 |
+| Month and year dates | PASSED | 4 of 4 |
+| Associated minerals | PASSED | 2 of 2 |
+| Legacy formatted text | PASSED | 3 of 3 |
+| Validation | PASSED | 4 of 4 |
 | Label sheets | PASSED | 6 of 6 |
 | Label content | PASSED | 7 of 7 |
 | Label design | PASSED | 5 of 5 |
@@ -91,13 +92,6 @@ Run: 2027-01-01T08:23:53
 - PASSED: toggles, sets and clears flags
 - PASSED: a flag survives a later edit
 
-## Selecting specimens
-
-- PASSED: one, several, and a range
-- PASSED: with checkboxes, and all or none
-- PASSED: is kept while searching for more
-- PASSED: columns stay right when a field is shown again
-
 ## Other
 
 - PASSED: the guide puts the collection online and adds a phone
@@ -110,6 +104,13 @@ Run: 2027-01-01T08:23:53
 - PASSED: the setup and server/wrangler.jsonc install the same
 - PASSED: a connect link can be read back, and others are refused
 - PASSED: a wrong address is explained while connecting
+
+## Selecting specimens
+
+- PASSED: one, several, and a range
+- PASSED: with checkboxes, and all or none
+- PASSED: is kept while searching for more
+- PASSED: columns stay right when a field is shown again
 
 ## Sync on the desktop
 
@@ -219,6 +220,11 @@ Run: 2027-01-01T08:23:53
 - PASSED: a declined nation is saved with the specimen only
 - PASSED: cancelling the question saves nothing
 
+## Windows release
+
+- PASSED: keeps the names that lead to its settings
+- PASSED: shows the version of the build in About
+
 ## iPhone app
 
 - PASSED: is named My Collection
@@ -237,13 +243,6 @@ Run: 2027-01-01T08:23:53
 - PASSED: ships a database without anyone's records
 - PASSED: is not sandboxed
 
-## Label storage
-
-- PASSED: starts with the standard design
-- PASSED: saves, replaces and deletes designs by name
-- PASSED: remembers how labels were last printed
-- PASSED: survives damage, and changes of the configuration
-
 ## Backups
 
 - PASSED: are complete, and made once a day
@@ -253,6 +252,13 @@ Run: 2027-01-01T08:23:53
 ## Settings of this computer
 
 - PASSED: keep the other ones when one changes
+
+## Label storage
+
+- PASSED: starts with the standard design
+- PASSED: saves, replaces and deletes designs by name
+- PASSED: remembers how labels were last printed
+- PASSED: survives damage, and changes of the configuration
 
 ## Label PDF
 
@@ -283,21 +289,13 @@ Run: 2027-01-01T08:23:53
 
 - PASSED: are linked by record number, skipping sync duplicates
 
-## Import of the real database
-
-- SKIPPED: keeps every specimen and every value
-
 ## Photos of a specimen
 
 - PASSED: are linked, reported if missing, and unlinked
 
-## Sync
+## Import of the real database
 
-- PASSED: a new device gets the whole collection
-- PASSED: nothing is noted or sent until sync is set up
-- PASSED: additions, changes and deletions go both ways
-- PASSED: settings and label designs are synced, print settings are not
-- PASSED: saving without a change sends nothing
+- SKIPPED: keeps every specimen and every value
 
 ## Label data
 
@@ -307,6 +305,14 @@ Run: 2027-01-01T08:23:53
 
 - PASSED: installs a service that works, and again without loss
 - PASSED: explains a wrong key
+
+## Sync
+
+- PASSED: a new device gets the whole collection
+- PASSED: nothing is noted or sent until sync is set up
+- PASSED: additions, changes and deletions go both ways
+- PASSED: settings and label designs are synced, print settings are not
+- PASSED: saving without a change sends nothing
 
 ## Sync conflicts
 
@@ -348,15 +354,6 @@ Run: 2027-01-01T08:23:53
 
 - PASSED: from version 100 adds sequence numbers and keeps specimens
 
-## Specimen search
-
-- PASSED: without criteria finds everything
-- PASSED: plain text matches the whole value, ignoring case
-- PASSED: * matches any text
-- PASSED: several fields must all match
-- PASSED: mass between a min and a max, skipping blanks
-- PASSED: returns the asked-for fields, sorted
-
 ## Specimen storage
 
 - PASSED: saves and reloads every field of a mineral
@@ -365,19 +362,6 @@ Run: 2027-01-01T08:23:53
 - PASSED: updates a specimen in place
 - PASSED: changing the type keeps values the new type does not show
 - PASSED: deletes a specimen with its details and photo links
-
-## Phone database copy
-
-- PASSED: (files) copies the database, leaving the original unchanged
-- PASSED: (files) keeps the old copy if the new file is unusable
-- PASSED: (files) keeps edits and the sync key, and can be exported
-- PASSED: (files) refuses an original SASKlithic database
-- PASSED: (files) remembers the search settings
-- PASSED: (browser) copies the database, leaving the original unchanged
-- PASSED: (browser) keeps the old copy if the new file is unusable
-- PASSED: (browser) keeps edits and the sync key, and can be exported
-- PASSED: (browser) refuses an original SASKlithic database
-- PASSED: (browser) remembers the search settings
 
 ## Sequence number
 
@@ -399,31 +383,6 @@ Run: 2027-01-01T08:23:53
 - PASSED: puts blanks last in both directions
 - PASSED: filters by type and flag
 - PASSED: sets and clears flags
-
-## Month and year dates
-
-- PASSED: reads and shows an ISO date
-- PASSED: rejects anything that is not a full valid date
-- PASSED: keeps the original day when the month has not changed
-- PASSED: converts old M/D/YYYY dates
-
-## Associated minerals
-
-- PASSED: splits into three fields
-- PASSED: keeps every entry when there are more than three
-
-## Legacy formatted text
-
-- PASSED: converts HTML notes to plain text
-- PASSED: leaves plain text alone
-- PASSED: shows formulas with real subscripts
-
-## Validation
-
-- PASSED: requires a specimen number and a name
-- PASSED: a fossil may have a genus instead of a common name
-- PASSED: checks amounts and dates
-- PASSED: does not object to an irregular value that was already there
 
 ## Full-text search
 
@@ -456,17 +415,14 @@ Run: 2027-01-01T08:23:53
 - PASSED: nations and states can be added
 - PASSED: a known place supplies its state, city and county
 
-## Wildcard search
+## Specimen search
 
-- PASSED: * is any text and ? one character
-- PASSED: % _ and \ are taken literally
-- PASSED: blank text searches nothing
-- PASSED: a range reads amounts and ignores the rest
-
-## Search settings
-
-- PASSED: default to number, name, location and mass
-- PASSED: are kept as JSON, skipping unknown fields
+- PASSED: without criteria finds everything
+- PASSED: plain text matches the whole value, ignoring case
+- PASSED: * matches any text
+- PASSED: several fields must all match
+- PASSED: mass between a min and a max, skipping blanks
+- PASSED: returns the asked-for fields, sorted
 
 ## Mineral table
 
@@ -482,6 +438,56 @@ Run: 2027-01-01T08:23:53
 ## Settings
 
 - PASSED: remember the last database and survive damage
+
+## Phone database copy
+
+- PASSED: (files) copies the database, leaving the original unchanged
+- PASSED: (files) keeps the old copy if the new file is unusable
+- PASSED: (files) keeps edits and the sync key, and can be exported
+- PASSED: (files) refuses an original SASKlithic database
+- PASSED: (files) remembers the search settings
+- PASSED: (browser) copies the database, leaving the original unchanged
+- PASSED: (browser) keeps the old copy if the new file is unusable
+- PASSED: (browser) keeps edits and the sync key, and can be exported
+- PASSED: (browser) refuses an original SASKlithic database
+- PASSED: (browser) remembers the search settings
+
+## Wildcard search
+
+- PASSED: * is any text and ? one character
+- PASSED: % _ and \ are taken literally
+- PASSED: blank text searches nothing
+- PASSED: a range reads amounts and ignores the rest
+
+## Search settings
+
+- PASSED: default to number, name, location and mass
+- PASSED: are kept as JSON, skipping unknown fields
+
+## Month and year dates
+
+- PASSED: reads and shows an ISO date
+- PASSED: rejects anything that is not a full valid date
+- PASSED: keeps the original day when the month has not changed
+- PASSED: converts old M/D/YYYY dates
+
+## Associated minerals
+
+- PASSED: splits into three fields
+- PASSED: keeps every entry when there are more than three
+
+## Legacy formatted text
+
+- PASSED: converts HTML notes to plain text
+- PASSED: leaves plain text alone
+- PASSED: shows formulas with real subscripts
+
+## Validation
+
+- PASSED: requires a specimen number and a name
+- PASSED: a fossil may have a genus instead of a common name
+- PASSED: checks amounts and dates
+- PASSED: does not object to an irregular value that was already there
 
 ## Label sheets
 

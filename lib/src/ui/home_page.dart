@@ -455,7 +455,7 @@ class HomePageState extends State<HomePage>
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'My Collection',
-              applicationVersion: '1.0.0',
+              applicationVersion: '1.0.1',
               children: [
                 SelectableText('Database: ${widget.store.database.path}'),
               ],
