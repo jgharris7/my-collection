@@ -1,11 +1,12 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/app_database.dart';
+import '../../data/sync/connect_link.dart';
 import '../../data/sync/sync_controller.dart';
 import '../../data/sync/sync_repository.dart';
 import '../../data/sync/sync_server.dart';
 import '../common/dialogs.dart';
+import 'invite_card.dart';
 import 'pair_form.dart';
 
 /// One line on how sync is doing.
@@ -50,6 +51,8 @@ class SyncPanel extends StatefulWidget {
     required this.onSettled,
     this.pair = HttpSyncServer.pair,
     this.onTurnedOff,
+    this.onSetUp,
+    this.takePicture,
   });
 
   final SyncController sync;
@@ -62,13 +65,17 @@ class SyncPanel extends StatefulWidget {
   final PairDevice pair;
   final VoidCallback? onTurnedOff;
 
+  /// Opens the guide for a collection that is not online yet. Null on phones.
+  final VoidCallback? onSetUp;
+  final PictureTaker? takePicture;
+
   @override
   State<SyncPanel> createState() => _SyncPanelState();
 }
 
 class _SyncPanelState extends State<SyncPanel> {
   List<PairedDevice>? _devices;
-  String? _code;
+  ConnectLink? _invitation;
   String? _error;
 
   SyncController get _sync => widget.sync;
@@ -87,8 +94,10 @@ class _SyncPanelState extends State<SyncPanel> {
   Future<void> _loadDevices() =>
       _try(() async => _devices = await _sync.server?.devices());
 
-  Future<void> _addDevice() =>
-      _try(() async => _code = await _sync.server?.createCode());
+  Future<void> _addDevice() => _try(() async {
+    final code = await _sync.server!.createCode();
+    _invitation = (address: _sync.link!.address, code: code);
+  });
 
   Future<void> _cancelDevice(PairedDevice device) async {
     if (!await confirm(
@@ -122,7 +131,12 @@ class _SyncPanelState extends State<SyncPanel> {
     }
     await _sync.turnOff();
     widget.onTurnedOff?.call();
-    if (mounted) setState(() => _devices = null);
+    if (mounted) {
+      setState(() {
+        _devices = null;
+        _invitation = null;
+      });
+    }
   }
 
   void _settle(SyncIssue issue, {required bool useMine}) {
@@ -157,12 +171,47 @@ class _SyncPanelState extends State<SyncPanel> {
   List<Widget> _setUp() => [
     const Text(
       'Sync keeps this collection the same on all your devices. Every device '
-      'has a complete copy and also works without a connection.\n\n'
-      'You need the address of your sync service and a pairing code. A device '
-      'that is already paired shows a code under Add a device.',
+      'has a complete copy and also works without a connection.',
     ),
-    PairForm(onPaired: widget.onPaired, pair: widget.pair),
+    if (widget.onSetUp case final onSetUp?) ...[
+      FilledButton.icon(
+        onPressed: onSetUp,
+        icon: const Icon(Icons.cloud_upload_outlined),
+        label: const Text('Set up sync…'),
+      ),
+      const Text(
+        'Choose this on the computer that has your collection. A guide leads '
+        'you through it.',
+      ),
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.symmetric(vertical: 8),
+        title: const Text('Connect to my collection'),
+        subtitle: const Text('If another device of yours already has sync'),
+        children: [
+          const Text(
+            'On the other computer choose Settings > Sync and backups…, then '
+            'Add a device. Enter what it shows here.',
+          ),
+          const SizedBox(height: 12),
+          _pairForm(),
+        ],
+      ),
+    ] else ...[
+      const Text(
+        'On your computer choose Settings > Sync and backups…, then Add a '
+        'device. It shows a square code.',
+      ),
+      _pairForm(),
+    ],
   ];
+
+  Widget _pairForm({String address = ''}) => PairForm(
+    onPaired: widget.onPaired,
+    pair: widget.pair,
+    address: address,
+    takePicture: widget.takePicture,
+  );
 
   List<Widget> _state(BuildContext context) {
     final theme = Theme.of(context).textTheme;
@@ -182,13 +231,7 @@ class _SyncPanelState extends State<SyncPanel> {
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.symmetric(vertical: 8),
           title: const Text('Pair this device again'),
-          children: [
-            PairForm(
-              onPaired: widget.onPaired,
-              pair: widget.pair,
-              address: link.address,
-            ),
-          ],
+          children: [_pairForm(address: link.address)],
         ),
       Wrap(
         spacing: 8,
@@ -239,39 +282,12 @@ class _SyncPanelState extends State<SyncPanel> {
           )
       else
         TextButton(onPressed: _loadDevices, child: const Text('Show devices')),
-      if (_code case final code?)
-        Card.filled(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                const Text('On the other device, enter this address:'),
-                SelectableText(link.address),
-                const Text('and this code, within 10 minutes:'),
-                Row(
-                  children: [
-                    SelectableText(code, style: theme.headlineSmall),
-                    IconButton(
-                      tooltip: 'Copy the code',
-                      icon: const Icon(Icons.copy, size: 18),
-                      onPressed: () =>
-                          Clipboard.setData(ClipboardData(text: code)),
-                    ),
-                  ],
-                ),
-                const Text(
-                  'Whoever has it can read and change your collection.',
-                ),
-              ],
-            ),
-          ),
-        ),
+      if (_invitation case final invitation?)
+        InviteCard(link: invitation, server: _sync.server!),
       OutlinedButton.icon(
         onPressed: _addDevice,
         icon: const Icon(Icons.add),
-        label: Text(_code == null ? 'Add a device' : 'Another code'),
+        label: Text(_invitation == null ? 'Add a device' : 'Another code'),
       ),
     ];
   }

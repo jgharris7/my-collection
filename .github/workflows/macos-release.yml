@@ -24,7 +24,9 @@ jobs:
           node-version: 24
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build macos --release
+      - run: >-
+          flutter build macos --release
+          "--dart-define=WEB_APP=https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
       - name: Zip the app
         run: |
           cd build/macos/Build/Products/Release

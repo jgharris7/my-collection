@@ -1,8 +1,9 @@
 # Plan: one collection on every device
 
 Status 2026-12-31: **stages 1–4 are built and pass their automatic tests**, on copies.
-Not done yet: putting the service online in the user's Cloudflare account, and trying
-it on a real iPhone, Android phone and Mac. Stage 5 has not been started. `README.md`
+The service is online and an iPhone is connected. A new user sets it up with the guide in
+the app instead of a terminal, and phones connect with a QR code. Not tried yet: a real
+Android phone and a Mac. Stage 5 has not been started. `README.md`
 says how to use what is built.
 
 ## Goal

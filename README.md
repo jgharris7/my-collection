@@ -3,12 +3,16 @@
 A desktop app for a collection of minerals, rocks and fossils, built from
 [docs/specs.md](docs/specs.md) with Flutter, SQLite and FTS5. It runs on Windows and macOS.
 On a phone the same code is a companion app; see
-[Phone app](#phone-app). The devices can be kept the same: see
-[Sync between devices](#sync-between-devices).
+[Phone app](#phone-app).
+
+**New here?** 1. Start the app and choose or create a collection ([Use](#use)).
+2. Choose a folder for [backups](#backups). 3. To have it on a phone or another computer
+too, [set up sync](#set-it-up-once-about-5-minutes) and [scan the code](#connect-a-phone).
 
 ## Use
 
-On Windows run `build\windows\x64\runner\Release\my_collection.exe`. On a Mac
+On Windows run `build\windows\x64\runner\Release\my_collection.exe`. To use it on
+another PC, copy the whole `Release` folder. On a Mac
 unzip `My-Collection-macOS.zip` (from the *Mac release* GitHub action) and move
 **My Collection** to Applications. The app is not signed by Apple, so the first
 time Control-click it and choose **Open**, or run
@@ -19,9 +23,10 @@ The first time, choose one of
 - **Import SASKlithic database…** to make a new copy of an original database;
 - **Open a My Collection database…** to use a copy made earlier; or
 - **Create a new, empty database…** to start with no specimens or places. It has
-  the lists of minerals, rocks, nations, states, periods and dropdown values.
+  the lists of minerals, rocks, nations, states, periods and dropdown values; or
+- **Connect to my collection on another device…** if you already use sync.
 
-All three are also in the File menu.
+The first three are also in the File menu.
 
 The app remembers the last database. The original SASKlithic file is only ever
 read; the app refuses to open one directly. Photos stay where they are and are
@@ -63,10 +68,63 @@ label sheet before using the sheet; print a saved PDF at actual size (100%).
 
 Sync keeps the collection the same on a PC, a Mac and phones. It is optional:
 every device has a complete copy and works without a connection, and with sync
-off the app works as before. **Settings > Sync and backups…** shows how it is doing.
+off the app works as before.
 
-- Devices exchange changes when the app opens, a few seconds after a change, and
-  every few minutes. Nothing is changed while you are editing.
+### Set it up (once, about 5 minutes)
+
+You need an email address, and the computer that has your collection. It is free,
+and no payment card is needed.
+
+1. Choose **Settings > Sync and backups… > Set up sync…**, then **Start**.
+2. **Your free account.** Choose **Open the sign-up page** and make a Cloudflare
+   account there. Open the email that Cloudflare sends, and choose the link in it.
+   Back in the app choose **I have an account**.
+3. **Let the app set it up.** Choose **Open the page for the key**. Everything there
+   is filled in: choose **Continue to summary**, then **Create token**, and copy the
+   long key. Back in the app choose **Paste**, then **Set up and upload**.
+4. Wait. For a new account this can take several minutes. Then the window says
+   **Your collection is online**. Choose **Connect my phone** to go on.
+
+The key lets the app install the service in your account. It is used only then and
+is not saved. Afterwards you can delete it: the last page of the guide opens the
+place. Your collection is stored in that account, and Cloudflare could technically
+read it, as with any online storage. Photos are not sent.
+
+If something goes wrong, the app says what to do; choose **Set up and upload** again.
+Repeating it does no harm and loses nothing.
+
+### Connect a phone
+
+1. On a computer with sync choose **Settings > Sync and backups… > Add a device**. A
+   square code (QR code) appears. It works once, for 10 minutes; choose **Another
+   code** for a new one.
+2. Point the phone's camera at the code, and tap the link that appears.
+3. **On an iPhone** the page explains how to put the app on the Home Screen: **Share →
+   Add to Home Screen → Add**. Open the new **Collection** icon, tap **Connect to my
+   collection**, then **Scan the code**, and take a picture of the same code.
+   **On an Android phone** tap **Connect**. Then choose **Add to Home screen** in
+   Chrome's menu.
+
+The computer says when the phone is connected, and the phone downloads the collection.
+
+On an iPhone always open the app from its icon. Safari keeps a copy of its own, and
+not for long.
+
+### Connect another computer
+
+1. On the first computer choose **Add a device**, as above.
+2. On the other one open My Collection and choose **Connect to my collection on
+   another device…**. If a collection is already open there, it is under
+   **Settings > Sync and backups… > Connect to my collection**.
+3. Enter the address and the pairing code that the first computer shows, and choose
+   where to keep the copy. It is a new file, never mixed with one that is open.
+
+### Every day
+
+Nothing to do: devices exchange changes when the app opens, a few seconds after a
+change, and every few minutes. The button at the top right (at the top of the search
+page on a phone) shows how it is doing; click it for details.
+
 - Changes to different fields of a specimen on two devices are both kept. If the
   same field was changed, the other device's value is used and both are listed
   under **To check**, where you can choose yours instead.
@@ -74,39 +132,25 @@ off the app works as before. **Settings > Sync and backups…** shows how it is 
   another device used it first, it gets the next free one, and so does the specimen
   number if you left it at that number. Printing a label for one gives a warning.
 - Photos are not sent, only their links. Print settings stay on each computer.
+- Whoever has a pairing code can read and change the collection: do not send it to
+  anyone. If a device is lost, choose **Show devices** and cancel it.
+- To stop, choose **Turn sync off…**: the collection stays complete on each device.
 
-### Set up the online service (once)
+### If it does not work
 
-It runs in your own free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
-Only you sign in to it; the app never sees your password. In a terminal, in the
-`server` folder (needs [Node.js](https://nodejs.org) 22.13 or newer):
+| Message | What to do |
+| --- | --- |
+| *There is no answer from …* or *There is no sync service at this address* | The address was probably typed wrong: scan the code instead, or compare every letter. Otherwise check the internet connection. |
+| *This pairing code is wrong, used or too old* | Choose **Another code** on the computer; each works once, for 10 minutes. |
+| *No code was found in the picture* | Hold the phone closer, so that the code fills most of the picture, and avoid reflections. |
+| *Cloudflare did not accept this key* | Copy the whole key again, or make a new one without changing the page. |
+| *Cloudflare has not confirmed your email address yet* | Open the email from Cloudflare and choose the link in it. |
+| *The service is installed but does not answer yet* | Wait 15 minutes and choose **Set up and upload** again. |
+| *This device is not paired with the collection* | It was cancelled. Choose **Pair this device again** and use a new code. |
+| *The daily limit … has been reached* | Nothing is lost; changes are sent the next day. |
 
-```sh
-npm install
-npx wrangler login     # opens your browser to sign in and approve
-npx wrangler d1 create my-collection-sync
-npm run schema         # makes the tables
-npm run deploy         # shows the address, https://….workers.dev
-npm run code           # shows a pairing code, for 10 minutes
-```
-
-If `d1 create` offers to add the database to `wrangler.jsonc`, answer no.
-
-1. On the computer with the collection, choose **Settings > Sync and backups…**,
-   enter the address and the code, and choose **Upload**.
-2. For each other device, choose **Add a device** there, and enter the address and
-   the new code on that device. A computer saves the collection in a new file; it
-   never mixes it with one that is open.
-
-Whoever has a pairing code can read and change the collection: do not send it by
-email or chat. If a device is lost, cancel it under **Devices**.
-
-The first upload of a collection with 1,671 specimens and 5,207 minerals writes
-about 21,500 database rows, and an edit about 4; the free plan allows 100,000 a day.
-Over the limit, changes wait until the next day.
-
-To stop using Cloudflare, choose **Turn sync off…**: the collection stays as it is.
-The service can also run elsewhere (`server/src/local.js` runs it on this computer).
+The free plan allows 100,000 written database rows a day. The first upload of a
+collection with 1,671 specimens and 5,207 minerals writes about 21,500, an edit about 5.
 
 ### Backups
 
@@ -119,24 +163,20 @@ database that is open.
 
 The phone app has its own copy of the collection, so it also works without a
 connection. Connected to the online service, it follows the other devices by itself
-and can add (**+**), edit and delete specimens. Without the service it can search
-a database file. There are two ways to put it on an iPhone; an Android phone uses the
-web app.
+and can add (**+**), edit and delete specimens.
 
 ### Web app (recommended)
 
-Runs in Safari from the Home Screen: no Apple account, no Developer Mode, and it
-does not expire. Your collection goes only to your own online service, if you use one.
-
-1. In Safari (or Chrome on Android) open `https://<GitHub user>.github.io/my-collection/` (published by
-   the *Web app* GitHub action on every push to `main`).
-2. Tap **Share → Add to Home Screen**, then **Add**. From now on open it from the
-   **Collection** icon, not from Safari: the Home Screen app keeps its own copy.
-3. Connect it, or load a file, as below.
+To install and connect it, scan the code on your computer: see
+[Connect a phone](#connect-a-phone). It needs no Apple account or Developer Mode, and
+does not expire. Your collection goes only to your own online service.
 
 If the app is not opened for many weeks, iOS may clear its copy. The app sends every
 change as soon as it can, and warns if some have waited for more than a day; **⚙ → Save
 a copy as a file** then saves them.
+
+Without sync, open `https://<GitHub user>.github.io/my-collection/` in Safari or Chrome,
+add it to the Home Screen, and [load a file](#or-load-a-file-only-to-search).
 
 ### Native app (needs a free Apple ID and Developer Mode)
 
@@ -166,13 +206,6 @@ settings are kept.
 6. **Trust your Apple ID on the iPhone** the first time it refuses to open:
    **Settings → General → VPN & Device Management**, tap your Apple ID, then
    **Trust**. Every 7 days, repeat step 5 (connect the phone first).
-
-### Connect to the collection
-
-1. On the computer choose **Settings > Sync and backups… > Add a device**.
-2. On the phone tap **Connect to my collection**, and enter the address and the code.
-
-The line at the top of the search page shows how sync is doing; tap it for details.
 
 ### Or load a file, only to search
 
@@ -220,12 +253,12 @@ brew install cocoapods
 | Task | Command |
 | --- | --- |
 | Run | `flutter run -d windows` or `flutter run -d macos` |
-| Build for Windows | `flutter build windows --release` |
-| Build for Mac | `flutter build macos --release` → `build/macos/Build/Products/Release/My Collection.app` |
+| Build for Windows | `dart run tool/build_release.dart` |
+| Build for Mac | `dart run tool/build_release.dart` → `build/macos/Build/Products/Release/My Collection.app` |
 | Build for Mac without Xcode | run the *Mac release* action on GitHub, or push a tag `v*` |
 | Put the native app on a connected iPhone | `flutter run --release -d <phone id>` (see above) |
 | Check the native iPhone app compiles | `flutter build ios --release --no-codesign` |
-| Build the web app | `flutter build web -t lib/main_web.dart --no-web-resources-cdn` → `build/web` |
+| Build the web app | `dart run tool/build_release.dart web` → `build/web` |
 | Try the web app on this computer | `flutter run -d chrome -t lib/main_web.dart` |
 | Rebuild `web/sqlite3.wasm` (after updating `sqlite3`) | `tool/build_sqlite_wasm.sh` |
 | Tests of the sync service | `cd server && npm test` |
@@ -235,10 +268,32 @@ brew install cocoapods
 | Import from the command line | `dart run tool/import_legacy.dart <old.db> <new.db>` |
 | Rebuild the starting data of new databases | `dart run tool/build_template.dart <my_collection.db>` |
 
+`build_release.dart` puts the address of your phone app (GitHub Pages of this
+repository, or the variable `WEB_APP`) in the app, for the QR code. Without it the code
+can only be scanned inside the phone app.
+
 The report is written to `test_reports/latest.md`. Set `LEGACY_DB` to the path of
 a real SASKlithic file to include the test of a full import (on a temporary copy).
 
 Working with an AI agent: it should start with [AGENTS.md](AGENTS.md).
+
+### The online service without the guide
+
+The guide in the app does the same as these commands, in the `server` folder (needs
+[Node.js](https://nodejs.org) 22.13 or newer):
+
+```sh
+npm install
+npx wrangler login     # opens your browser to sign in and approve
+npx wrangler d1 create my-collection-sync   # answer no to changing wrangler.jsonc
+npm run schema         # makes the tables
+npm run deploy         # shows the address, https://….workers.dev
+npm run code           # shows a pairing code, for 10 minutes
+```
+
+Then choose **Settings > Sync and backups… > Connect to my collection** and enter both.
+After a change in `server/`, only `npm run deploy` is needed. The service can also run
+elsewhere (`server/src/local.js` runs it on this computer).
 
 ## Code
 

@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/collection_store.dart';
 import '../data/settings_store.dart';
+import '../data/sync/cloudflare_setup.dart';
 import '../data/sync/sync_controller.dart';
 import '../data/sync/sync_server.dart';
 import '../labels/label_fonts.dart';
 import 'collection/collection_tab.dart';
 import 'common/dialogs.dart';
+import 'common/open_link.dart';
 import 'configuration/configuration_dialog.dart';
 import 'labels/label_designer.dart';
 import 'labels/label_output.dart';
@@ -16,6 +18,7 @@ import 'specimen/photo_panel.dart';
 import 'specimen/specimen_controller.dart';
 import 'specimen/specimen_tab.dart';
 import 'sync/pair_form.dart';
+import 'sync/setup_guide.dart';
 import 'sync/sync_dialog.dart';
 import 'sync/sync_panel.dart';
 
@@ -35,6 +38,8 @@ class HomePage extends StatefulWidget {
     this.serverFactory = HttpSyncServer.new,
     this.pair = HttpSyncServer.pair,
     this.folderPicker = pickFolder,
+    this.openLink = openInBrowser,
+    this.setup = CloudflareSetup.new,
   });
 
   final CollectionStore store;
@@ -55,6 +60,8 @@ class HomePage extends StatefulWidget {
   final SyncServerFactory serverFactory;
   final PairDevice pair;
   final FolderPicker folderPicker;
+  final LinkOpener openLink;
+  final SetupFactory setup;
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -187,6 +194,7 @@ class HomePageState extends State<HomePage>
           pair: widget.pair,
           onPaired: _paired,
           onSettled: _showSynced,
+          onSetUp: _showSetupGuide,
         ),
         database: widget.store.database,
         settings: widget.settings!,
@@ -194,6 +202,24 @@ class HomePageState extends State<HomePage>
       ),
     );
     _syncDialogOpen = false;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _showSetupGuide() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => SetupGuide(
+        sync: _sync!,
+        pair: widget.pair,
+        openLink: widget.openLink,
+        setup: widget.setup,
+        // The guide has already said what an upload means.
+        onPaired: (pairing, address) => pairing.empty
+            ? _sync!.upload(pairing, address)
+            : _paired(pairing, address),
+      ),
+    );
     if (mounted) setState(() {});
   }
 
@@ -221,7 +247,7 @@ class HomePageState extends State<HomePage>
     if (confirmed && pairing.empty) {
       await sync.upload(pairing, address);
     } else if (confirmed && widget.onReceiveCollection != null) {
-      if (mounted) Navigator.pop(context);
+      if (mounted) Navigator.popUntil(context, (route) => route.isFirst);
       await widget.onReceiveCollection!(pairing, address);
     } else {
       final server = widget.serverFactory(address, pairing.key);

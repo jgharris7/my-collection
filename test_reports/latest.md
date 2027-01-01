@@ -1,35 +1,37 @@
 # Test report
 
-Run: 2026-12-31T18:23:53
+Run: 2026-12-31T19:06:51
 
-**254 passed, 0 failed, 0 skipped**
+**270 passed, 0 failed, 0 skipped**
 
 | Feature | Result | Tests |
 | --- | --- | --- |
 | Backups | PASSED | 3 of 3 |
 | Configuration storage | PASSED | 6 of 6 |
-| Settings of this computer | PASSED | 1 of 1 |
 | Import into a new copy | PASSED | 7 of 7 |
-| Existing photos | PASSED | 1 of 1 |
-| Label storage | PASSED | 4 of 4 |
+| Settings of this computer | PASSED | 1 of 1 |
 | New database | PASSED | 3 of 3 |
+| Label storage | PASSED | 4 of 4 |
 | Database upgrade | PASSED | 1 of 1 |
+| Existing photos | PASSED | 1 of 1 |
 | Specimen storage | PASSED | 6 of 6 |
-| Label PDF | PASSED | 3 of 3 |
 | Specimen search | PASSED | 6 of 6 |
+| Label PDF | PASSED | 3 of 3 |
 | Month and year dates | PASSED | 4 of 4 |
 | Associated minerals | PASSED | 2 of 2 |
 | Legacy formatted text | PASSED | 3 of 3 |
 | Validation | PASSED | 4 of 4 |
 | Label sheets | PASSED | 6 of 6 |
+| Setup of the online service | PASSED | 2 of 2 |
+| Wildcard search | PASSED | 4 of 4 |
 | Label content | PASSED | 7 of 7 |
+| Search settings | PASSED | 2 of 2 |
 | Label design | PASSED | 5 of 5 |
 | Label text | PASSED | 5 of 5 |
-| Wildcard search | PASSED | 4 of 4 |
-| Search settings | PASSED | 2 of 2 |
 | iPhone app | PASSED | 2 of 2 |
 | Sequence number | PASSED | 4 of 4 |
 | Phone database copy | PASSED | 10 of 10 |
+| Other | PASSED | 10 of 10 |
 | Mac release | PASSED | 2 of 2 |
 | Sync | PASSED | 5 of 5 |
 | Web app | PASSED | 3 of 3 |
@@ -39,20 +41,21 @@ Run: 2026-12-31T18:23:53
 | Full-text search | PASSED | 4 of 4 |
 | Autocomplete | PASSED | 9 of 9 |
 | Sync conflicts | PASSED | 9 of 9 |
+| Specimen form layout | PASSED | 3 of 3 |
+| Phone app | PASSED | 4 of 4 |
 | Dropdown values | PASSED | 2 of 2 |
 | New places | PASSED | 4 of 4 |
-| Specimen form layout | PASSED | 3 of 3 |
+| Creating a database in the app | PASSED | 3 of 3 |
 | Mineral table | PASSED | 4 of 4 |
 | Photo links | PASSED | 1 of 1 |
 | Settings | PASSED | 1 of 1 |
-| Phone app | PASSED | 4 of 4 |
-| Creating a database in the app | PASSED | 3 of 3 |
-| Sync with failures | PASSED | 15 of 15 |
-| Browsing specimens | PASSED | 4 of 4 |
 | Selecting specimens | PASSED | 4 of 4 |
+| Browsing specimens | PASSED | 4 of 4 |
+| Sync with failures | PASSED | 15 of 15 |
 | Collection tab | PASSED | 7 of 7 |
 | Configuration window | PASSED | 11 of 11 |
 | Sync on the desktop | PASSED | 8 of 8 |
+| A phone | PASSED | 4 of 4 |
 | Editing specimens | PASSED | 8 of 8 |
 | Printing labels | PASSED | 4 of 4 |
 | Minerals tab | PASSED | 3 of 3 |
@@ -80,10 +83,6 @@ Run: 2026-12-31T18:23:53
 - PASSED: keeps the original format of lists, and other settings
 - PASSED: does not change specimens
 
-## Settings of this computer
-
-- PASSED: keep the other ones when one changes
-
 ## Import into a new copy
 
 - PASSED: never changes the original database
@@ -94,9 +93,15 @@ Run: 2026-12-31T18:23:53
 - PASSED: explains duplicate specimen numbers
 - PASSED: converts existing data
 
-## Existing photos
+## Settings of this computer
 
-- PASSED: are linked by record number, skipping sync duplicates
+- PASSED: keep the other ones when one changes
+
+## New database
+
+- PASSED: has no specimens or places, but has the reference tables
+- PASSED: numbers specimens from 1
+- PASSED: never replaces an existing file
 
 ## Label storage
 
@@ -105,15 +110,13 @@ Run: 2026-12-31T18:23:53
 - PASSED: remembers how labels were last printed
 - PASSED: survives damage, and changes of the configuration
 
-## New database
-
-- PASSED: has no specimens or places, but has the reference tables
-- PASSED: numbers specimens from 1
-- PASSED: never replaces an existing file
-
 ## Database upgrade
 
 - PASSED: from version 100 adds sequence numbers and keeps specimens
+
+## Existing photos
+
+- PASSED: are linked by record number, skipping sync duplicates
 
 ## Specimen storage
 
@@ -124,12 +127,6 @@ Run: 2026-12-31T18:23:53
 - PASSED: changing the type keeps values the new type does not show
 - PASSED: deletes a specimen with its details and photo links
 
-## Label PDF
-
-- PASSED: has pages of the exact size, as many as needed
-- PASSED: replaces characters the font lacks
-- PASSED: every style of every font can be measured and has accents
-
 ## Specimen search
 
 - PASSED: without criteria finds everything
@@ -138,6 +135,12 @@ Run: 2026-12-31T18:23:53
 - PASSED: several fields must all match
 - PASSED: mass between a min and a max, skipping blanks
 - PASSED: returns the asked-for fields, sorted
+
+## Label PDF
+
+- PASSED: has pages of the exact size, as many as needed
+- PASSED: replaces characters the font lacks
+- PASSED: every style of every font can be measured and has accents
 
 ## Month and year dates
 
@@ -173,6 +176,18 @@ Run: 2026-12-31T18:23:53
 - PASSED: a smaller design is centred, a larger one refused
 - PASSED: are kept exactly as JSON
 
+## Setup of the online service
+
+- PASSED: installs a service that works, and again without loss
+- PASSED: explains a wrong key
+
+## Wildcard search
+
+- PASSED: * is any text and ? one character
+- PASSED: % _ and \ are taken literally
+- PASSED: blank text searches nothing
+- PASSED: a range reads amounts and ignores the rest
+
 ## Label content
 
 - PASSED: has the values of the specimen
@@ -182,6 +197,11 @@ Run: 2026-12-31T18:23:53
 - PASSED: a missing joined field goes with its separator
 - PASSED: abbreviates states and nations, or gives the full name
 - PASSED: offers shown fields under their configured labels
+
+## Search settings
+
+- PASSED: default to number, name, location and mass
+- PASSED: are kept as JSON, skipping unknown fields
 
 ## Label design
 
@@ -198,18 +218,6 @@ Run: 2026-12-31T18:23:53
 - PASSED: ends in an ellipsis if it cannot fit
 - PASSED: may be chosen smaller than the size it shrinks to
 - PASSED: keeps the lines of notes
-
-## Wildcard search
-
-- PASSED: * is any text and ? one character
-- PASSED: % _ and \ are taken literally
-- PASSED: blank text searches nothing
-- PASSED: a range reads amounts and ignores the rest
-
-## Search settings
-
-- PASSED: default to number, name, location and mass
-- PASSED: are kept as JSON, skipping unknown fields
 
 ## iPhone app
 
@@ -235,6 +243,19 @@ Run: 2026-12-31T18:23:53
 - PASSED: (browser) keeps edits and the sync key, and can be exported
 - PASSED: (browser) refuses an original SASKlithic database
 - PASSED: (browser) remembers the search settings
+
+## Other
+
+- PASSED: explains other problems of the setup
+- PASSED: gives up when the service does not start
+- PASSED: the page for a key asks for no more than is needed
+- PASSED: the setup and server/wrangler.jsonc install the same
+- PASSED: a connect link can be read back, and others are refused
+- PASSED: a wrong address is explained while connecting
+- PASSED: the guide puts the collection online and adds a phone
+- PASSED: the guide explains a problem and lets the user go on
+- PASSED: a second computer connects from the welcome page
+- PASSED: a photo of the QR code can be read
 
 ## Mac release
 
@@ -304,6 +325,19 @@ Run: 2026-12-31T18:23:53
 - PASSED: specimen numbers can be exchanged
 - PASSED: a mineral received does not take the place of one deleted
 
+## Specimen form layout
+
+- PASSED: has every specified mineral field once
+- PASSED: has every specified rock field once
+- PASSED: has every specified fossil field once
+
+## Phone app
+
+- PASSED: loads a copy of the database, then reopens it
+- PASSED: searches with a wildcard and shows a specimen
+- PASSED: searches by mass and by several fields
+- PASSED: search fields and table columns can be chosen
+
 ## Dropdown values
 
 - PASSED: periods come from geologic_time
@@ -316,11 +350,11 @@ Run: 2026-12-31T18:23:53
 - PASSED: nations and states can be added
 - PASSED: a known place supplies its state, city and county
 
-## Specimen form layout
+## Creating a database in the app
 
-- PASSED: has every specified mineral field once
-- PASSED: has every specified rock field once
-- PASSED: has every specified fossil field once
+- PASSED: works from the welcome page, and is remembered
+- PASSED: works from the File menu
+- PASSED: does nothing if cancelled, and explains a failure
 
 ## Mineral table
 
@@ -337,18 +371,19 @@ Run: 2026-12-31T18:23:53
 
 - PASSED: remember the last database and survive damage
 
-## Phone app
+## Selecting specimens
 
-- PASSED: loads a copy of the database, then reopens it
-- PASSED: searches with a wildcard and shows a specimen
-- PASSED: searches by mass and by several fields
-- PASSED: search fields and table columns can be chosen
+- PASSED: one, several, and a range
+- PASSED: with checkboxes, and all or none
+- PASSED: is kept while searching for more
+- PASSED: columns stay right when a field is shown again
 
-## Creating a database in the app
+## Browsing specimens
 
-- PASSED: works from the welcome page, and is remembered
-- PASSED: works from the File menu
-- PASSED: does nothing if cancelled, and explains a failure
+- PASSED: shows a record and moves between records
+- PASSED: finds a specimen number
+- PASSED: fields are read-only until Edit
+- PASSED: also fits a small window
 
 ## Sync with failures
 
@@ -367,20 +402,6 @@ Run: 2026-12-31T18:23:53
 - PASSED: random changes on four devices end the same (service, 4)
 - PASSED: random changes on four devices end the same (service, 5)
 - PASSED: random changes on four devices end the same (service, 6)
-
-## Browsing specimens
-
-- PASSED: shows a record and moves between records
-- PASSED: finds a specimen number
-- PASSED: fields are read-only until Edit
-- PASSED: also fits a small window
-
-## Selecting specimens
-
-- PASSED: one, several, and a range
-- PASSED: with checkboxes, and all or none
-- PASSED: is kept while searching for more
-- PASSED: columns stay right when a field is shown again
 
 ## Collection tab
 
@@ -416,6 +437,13 @@ Run: 2026-12-31T18:23:53
 - PASSED: devices can be added and cancelled, sync paused and ended
 - PASSED: a device that was cancelled is told so
 - PASSED: makes a backup when the app starts
+
+## A phone
+
+- PASSED: opened by the QR code only has to confirm
+- PASSED: scans the code in the app
+- PASSED: says so if a picture has no code
+- PASSED: an iPhone is first told to use the Home Screen
 
 ## Editing specimens
 

@@ -129,6 +129,15 @@ class HttpSyncServer implements SyncServer {
         collection: answer['collection'] as String,
         empty: answer['empty'] as bool,
       );
+    } on SyncException catch (error) {
+      if (error.problem != SyncProblem.offline) rethrow;
+      // A mistake in the address looks the same as no connection.
+      throw SyncException(
+        SyncProblem.offline,
+        'There is no answer from ${address.host}. Check that this address is '
+        'exactly the one shown on your other device, and that this device is '
+        'connected to the internet.',
+      );
     } finally {
       if (client == null) server.close();
     }
@@ -151,7 +160,9 @@ class HttpSyncServer implements SyncServer {
     }
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await _client.send(request))
+      response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
           .timeout(_timeout);
     } on Exception {
       throw const SyncException(
@@ -171,7 +182,7 @@ class HttpSyncServer implements SyncServer {
             ? 'The daily limit of the sync service has been reached. Changes '
                   'are kept here and are sent later.'
             : 'There is no sync service at this address '
-                  '(answer ${response.statusCode}).',
+                  '(answer ${response.statusCode}). Check the address.',
       );
     }
     if (response.statusCode == 200) return answer;

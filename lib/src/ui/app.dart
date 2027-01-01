@@ -228,6 +228,53 @@ class _DatabaseGateState extends State<_DatabaseGate> {
     }
   }
 
+  /// For a second computer, which has no collection yet.
+  Future<void> _connect() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Connect to my collection'),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            spacing: 16,
+            children: [
+              const Text(
+                'On the computer that has your collection choose Settings > '
+                'Sync and backups…, then Add a device. Enter what it shows '
+                'here. You then choose where to keep the copy.',
+              ),
+              PairForm(pair: widget.pair, onPaired: _connected),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _connected(Pairing pairing, Uri address) async {
+    if (pairing.empty) {
+      final server = widget.serverFactory(address, pairing.key);
+      try {
+        await SyncController.cancelThisDevice(server);
+      } finally {
+        server.close();
+      }
+      throw const DatabaseException(
+        'There is no collection online yet. Set up sync on the computer that '
+        'has it first.',
+      );
+    }
+    if (mounted) Navigator.pop(context);
+    await _receiveCollection(pairing, address);
+  }
+
   Future<void> _importDatabase() async {
     final source = await openFile(
       acceptedTypeGroups: [_databaseFiles],
@@ -301,6 +348,10 @@ class _DatabaseGateState extends State<_DatabaseGate> {
           OutlinedButton(
             onPressed: _newDatabase,
             child: const Text('Create a new, empty database…'),
+          ),
+          TextButton(
+            onPressed: _connect,
+            child: const Text('Connect to my collection on another device…'),
           ),
         ],
       ),

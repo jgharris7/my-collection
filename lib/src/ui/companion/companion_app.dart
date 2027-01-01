@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/app_database.dart';
 import '../../data/companion_storage.dart';
+import '../../data/sync/connect_link.dart';
 import '../../data/sync/sync_controller.dart';
 import '../../data/sync/sync_server.dart';
 import '../common/dialogs.dart';
 import '../sync/pair_form.dart';
 import 'companion_session.dart';
 import 'companion_sync_page.dart';
+import 'home_screen_page.dart';
 import 'search_page.dart';
 
 /// Asks for a database file to copy. Null if the user cancelled.
@@ -49,6 +51,9 @@ class CompanionApp extends StatelessWidget {
     this.exportDatabase = kIsWeb ? downloadDatabase : null,
     this.serverFactory = HttpSyncServer.new,
     this.pair = HttpSyncServer.pair,
+    this.link,
+    this.needsHomeScreen = false,
+    this.takePicture,
   });
 
   final CompanionStorage storage;
@@ -58,6 +63,15 @@ class CompanionApp extends StatelessWidget {
   final DatabaseExporter? exportDatabase;
   final SyncServerFactory serverFactory;
   final PairDevice pair;
+
+  /// What to connect to, if the app was opened by scanning a QR code.
+  final ConnectLink? link;
+
+  /// Whether the app still has to be put on the Home Screen of an iPhone.
+  final bool needsHomeScreen;
+
+  /// Null where there is no camera.
+  final PictureTaker? takePicture;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -81,6 +95,9 @@ class _CompanionGate extends StatefulWidget {
 
 class _CompanionGateState extends State<_CompanionGate> {
   CompanionSession? _session;
+  late var _showHomeScreen =
+      widget.app.needsHomeScreen && !_storage.hasDatabase;
+  late var _link = widget.app.link;
   String? _error;
   late final AppLifecycleListener _lifecycle;
 
@@ -99,6 +116,9 @@ class _CompanionGateState extends State<_CompanionGate> {
       } on Exception catch (error) {
         _error = '$error';
       }
+    }
+    if (_link != null && !_showHomeScreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openSync());
     }
   }
 
@@ -194,15 +214,21 @@ class _CompanionGateState extends State<_CompanionGate> {
     });
   }
 
-  void _openSync() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => CompanionSyncPage(
-        session: _session,
-        onPaired: _paired,
-        pair: widget.app.pair,
+  void _openSync() {
+    final link = _link;
+    _link = null; // Its code works only once.
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CompanionSyncPage(
+          link: link,
+          takePicture: widget.app.takePicture,
+          session: _session,
+          onPaired: _paired,
+          pair: widget.app.pair,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Future<void> _export() async {
     try {
@@ -223,6 +249,14 @@ class _CompanionGateState extends State<_CompanionGate> {
         onCopyDatabase: _copyDatabase,
         onOpenSync: _openSync,
         onExport: widget.app.exportDatabase == null ? null : _export,
+      );
+    }
+    if (_showHomeScreen) {
+      return HomeScreenPage(
+        onContinue: () {
+          setState(() => _showHomeScreen = false);
+          if (_link != null) _openSync();
+        },
       );
     }
     return Scaffold(

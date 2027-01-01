@@ -8,8 +8,7 @@ collection, a phone app (iPhone, web), and sync between them. Read this first, t
   `windows/`, `macos/`, `ios/`, `web/`, `build/`, `data/` or `assets/`. Search with grep, then read ranges.
 - `docs/specs.md` is the original request; `docs/sync-plan.md` explains sync and
   plans label scanning. Read them only for a scope question.
-- Run one test file while working, and the full report once at the end. The
-  report prints a summary; read `test_reports/latest.md` only if something failed:
+- Run one test file while working, and the full report once at the end. Read it only if something failed:
   `grep -A14 "FAILED:" test_reports/latest.md`
 - Don't re-read a file after editing it. `flutter analyze` finds mistakes.
 
@@ -37,7 +36,7 @@ not on PATH. In Git Bash or zsh first run `export PATH="$HOME/flutter/bin:$PATH"
 | Format and check | `dart format lib test tool integration_test && flutter analyze` |
 | End-to-end test | `flutter test integration_test -d windows` |
 | Sync service tests; sync with many random runs | `cd server && npm test`; `flutter test --dart-define=SEEDS=40 test/data/sync` |
-| Release build | `flutter build windows --release` / `flutter build macos --release` (needs Xcode) |
+| Release build, with the phone app's address for the QR code | `dart run tool/build_release.dart [windows\|macos\|web]` |
 
 Set `LEGACY_DB` to a *copy* of the SASKlithic file to include the real-import
 test. The release build fails if the app is running; ask the user to close it.
@@ -64,7 +63,9 @@ Paths are under `lib/src/`; tests are under `test/` in the matching folder.
 | Sync: what is a record; merging, numbers; states, conflicts; when it runs | `data/sync/`: `sync_records`, `sync_engine`, `sync_repository`, `sync_controller` | `data/sync/`, `ui/sync_test` |
 | Sync: change tracking triggers, which tables | `data/sync/sync_schema.dart` (migration 102) | `data/sync/` |
 | Sync window, pairing; keys; backups | `ui/sync/`; `data/settings_store.dart`; `data/backup.dart` | `ui/sync_test`, `data/backup_test` |
-| Online service (Cloudflare Worker + D1) | `server/` | `server/test` |
+| Setup guide: pages; calls to Cloudflare | `ui/sync/setup_guide.dart`; `data/sync/cloudflare_setup.dart` | `ui/setup_guide_test`, `data/sync/cloudflare_setup_test` |
+| QR code: link, drawing and reading, card; iPhone Home Screen page | `data/sync/connect_link.dart`; `ui/sync/qr_code.dart`, `invite_card.dart`; `ui/companion/home_screen_page.dart`, `data/web_device.dart` | `ui/setup_guide_test` |
+| Online service (Cloudflare Worker + D1) | `server/` (its `src` and `schema.sql` are also assets, which the guide installs) | `server/test` |
 | Menus and tabs; open, new, import, welcome page | `ui/home_page.dart`; `ui/app.dart` | `ui/app_test` |
 | Schema, triggers, search index; creating a database | `data/migrations.dart`; `data/new_database.dart` | `data/new_database_test` |
 | Importing SASKlithic | `data/legacy_importer.dart` | `data/import_test` |
@@ -76,7 +77,7 @@ Paths are under `lib/src/`; tests are under `test/` in the matching folder.
 
 Test helpers: `support/legacy_fixture.dart` (`TestCollection`: records 1, 2, 5),
 `support/app_harness.dart` (`pumpHome`, `press`, `enter`, `fieldText`) and
-`support/sync_fixture.dart` (service in memory or real, simulated devices).
+`support/sync_fixture.dart` (service in memory or real, simulated devices); `support/fake_cloudflare.mjs`.
 
 ## Recipes
 **Add a specimen field.** (1) Migration: `ALTER TABLE specimens ADD COLUMN …`;
@@ -85,16 +86,14 @@ view's `s.*` columns only when it is created), and, to make the field searchable
 trigger `specimens_fts_update`, then refill `specimen_fts`. (2) `SpecimenField`
 value. (3) `specimen_form_layout.dart`. (4) If not plain text, `_FieldInput` (and
 `LookupRepository`). Fields that can have a list go in `Configuration.listFields`
-(and `ConfigurationRepository.listKeys`). (5) Optionally `CollectionColumn`. (6) The expected fields in
-`specimen_tab_test`. Loading, saving and sync then
-need no more code, but raise `syncProtocol` (both places) so that older apps stop.
+(and `ConfigurationRepository.listKeys`). (5) Optionally `CollectionColumn`. (6) The expected
+fields in `specimen_tab_test`. Loading, saving and sync then need no more code, but raise `syncProtocol` (both places) so that older apps stop.
 
 **Add a specimen type.** Follow the last paragraph of `README.md`; a new side
 table also needs a `FieldTable` value and a `_saveSideTable` call.
 
 **Change the schema.** Add `103: _name` to `_migrations`. A new table that all
-devices need goes in `syncedTables`, and the migration must
-drop and recreate the `sync_*` triggers. Do not regenerate
+devices need goes in `syncedTables`, and the migration must drop and recreate the `sync_*` triggers. Do not regenerate
 `assets/empty_collection.db`: new databases are upgraded when created.
 
 ## Things that are easy to get wrong
@@ -112,7 +111,9 @@ drop and recreate the `sync_*` triggers. Do not regenerate
   sets it to 0 in the same transaction. Never `INSERT OR REPLACE` into synced tables.
 - Sync never applies during an edit or while a window is open (`canSync`). After it,
   reload: `configuration.reload()`, `SpecimenController.refresh`, `_revision`.
-- Device keys are in the settings file or local storage, never in the database.
+- Device keys are in the settings file or local storage, never in the database. The
+  Cloudflare key is never stored. `schema.sql` must stay safe to rerun.
+- On an iPhone, Safari and the Home Screen app have separate storage: pair in the latter.
 - Label sizes are mm, type points. Designer and PDF both use `LabelFonts.fit`. A new
   font in `assets/fonts` needs a `LabelFont` value, its licence and a line-spacing check.
 - Label designs and print settings are `config_data` rows (`LabelDesign`,
@@ -135,14 +136,13 @@ drop and recreate the `sync_*` triggers. Do not regenerate
 
 ## Keep this file current
 In the same change as any update to the app, before finishing:
-1. Correct every line here that the change made wrong, and add new files,
-   recipes or pitfalls that would have saved you time. Delete what no longer
-   applies.
+1. Correct every line here that the change made wrong, add what would have saved you
+   time, and delete what no longer applies.
 2. Keep it under 150 lines: facts that are not obvious from the code, no history.
-3. If use, commands or tables changed, update `README.md` too.
-4. Add one line to the top of the list below; keep only the latest 10.
-
+3. If use, commands or tables changed, update `README.md` too. Add one line to the top of
+   the list below; keep only the latest 10.
 ### Recent changes
+- 2026-12-31: setup guide, QR code and scanning, connecting from the welcome page.
 - 2026-12-31: sync service, sync, backups, phone editing (schema 102).
 - 2026-12-24: companion app: iPhone (`ios/`) and web (`web/`, `main_web.dart`).
 - 2026-12-24: label designer, joined fields, colors, black fluorescent labels, sheet printing.

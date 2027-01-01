@@ -46,6 +46,10 @@ dependencies:
   web: ^1.1.2
   # The sync service.
   http: ^1.6.0
+  crypto: ^3.0.8
+  barcode: ^2.2.9
+  zxing2: ^0.2.4
+  http_parser: ^4.1.3
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +78,10 @@ flutter:
   assets:
     - assets/empty_collection.db
     - assets/fonts/
+    # Put online by the setup guide in the app.
+    - server/src/service.js
+    - server/src/worker.js
+    - server/schema.sql
 
   # To add assets to your application, add an assets section, like this:
   # assets:

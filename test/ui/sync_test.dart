@@ -82,6 +82,7 @@ void main() {
   Future<void> upload(WidgetTester tester) async {
     await pumpDesktop(tester);
     await openSyncWindow(tester);
+    await press(tester, 'Connect to my collection');
     await connect(tester);
     await press(tester, 'Upload');
     await wait(tester);
@@ -103,6 +104,7 @@ void main() {
       await pumpDesktop(tester);
       expect(find.textContaining('Synced'), findsNothing);
       await openSyncWindow(tester);
+      await press(tester, 'Connect to my collection');
       await connect(tester, code: 'BAD');
       expect(find.text('This code is wrong.'), findsOneWidget);
       await connect(tester);
@@ -154,6 +156,7 @@ void main() {
       await press(tester, 'New mineral');
       await press(tester, 'Cancel');
       await openSyncWindow(tester);
+      await press(tester, 'Connect to my collection');
       await connect(tester);
       expect(find.textContaining('is not changed'), findsOneWidget);
       await press(tester, 'Download');
@@ -176,6 +179,7 @@ void main() {
       newFile = mine;
       await pumpDesktop(tester);
       await openSyncWindow(tester);
+      await press(tester, 'Connect to my collection');
       await connect(tester);
       server.failure = const SyncException(SyncProblem.offline, 'Offline now');
       await press(tester, 'Download');
@@ -214,7 +218,7 @@ void main() {
     ) async {
       await upload(tester);
       await press(tester, 'Add a device');
-      expect(find.text('ABCD-2345'), findsOneWidget);
+      expect(find.text('Pairing code: ABCD-2345'), findsOneWidget);
       await press(tester, 'Show devices');
       expect(find.text('PC (this device)'), findsOneWidget);
       await tester.ensureVisible(find.byTooltip('Cancel Phone'));
@@ -236,7 +240,7 @@ void main() {
       await press(tester, 'Turn off');
       expect(collection.store.sync.isSetUp, isFalse);
       expect(settings.linkOf(testCollectionId), isNull);
-      expect(field('Pairing code'), findsOneWidget);
+      expect(find.text('Set up sync…'), findsOneWidget);
       expect(collection.store.specimens.allSpecNums(), hasLength(3));
       await tester.pumpWidget(const SizedBox());
     });
