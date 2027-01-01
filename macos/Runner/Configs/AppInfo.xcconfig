@@ -11,4 +11,4 @@ PRODUCT_NAME = My Collection
 PRODUCT_BUNDLE_IDENTIFIER = io.github.mycollection.myCollection
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 io.github.mycollection. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026-2027 My Collection contributors. MIT License.

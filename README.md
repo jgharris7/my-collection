@@ -12,11 +12,21 @@ too, [set up sync](#set-it-up-once-about-5-minutes) and [scan the code](#connect
 ## Use
 
 On Windows run `build\windows\x64\runner\Release\my_collection.exe`. To use it on
-another PC, copy the whole `Release` folder. On a Mac
-unzip `My-Collection-macOS.zip` (from the *Mac release* GitHub action) and move
-**My Collection** to Applications. The app is not signed by Apple, so the first
-time Control-click it and choose **Open**, or run
-`xattr -dr com.apple.quarantine "/Applications/My Collection.app"`.
+another PC, copy the whole `Release` folder.
+
+On a Mac (macOS 12 or later, Apple silicon or Intel):
+
+1. Download `My-Collection-macOS.zip` from the
+   [latest release](https://github.com/jgharris7/my-collection/releases/latest),
+   unzip it and move **My Collection** to Applications.
+2. Open it. The app is free and not signed by Apple, so macOS blocks it the first
+   time: close the message, open **System Settings → Privacy & Security**, scroll
+   down and click **Open Anyway**. On macOS 14 or earlier you can instead
+   Control-click the app and choose **Open**. Or run
+   `xattr -dr com.apple.quarantine "/Applications/My Collection.app"`.
+
+The download holds no one's collection, only an empty one with the reference lists.
+Replacing the app with a newer one leaves your collection file where it is.
 
 The first time, choose one of
 
@@ -327,3 +337,8 @@ converts formatted notes to plain text, keeping the original in `LegacyNotesHtml
 To add a type of specimen: add it to `SpecimenType`, give it fields in
 `specimen_form_layout.dart`, and add a migration for its `specimen_type` row and
 any new table.
+
+## License
+
+Free to use, change and share under the [MIT License](LICENSE). The fonts in
+`assets/fonts` have their own licenses, which are in that folder.

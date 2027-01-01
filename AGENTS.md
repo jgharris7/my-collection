@@ -142,8 +142,8 @@ In the same change as any update to the app, before finishing:
 3. If use, commands or tables changed, update `README.md` too. Add one line to the top of
    the list below; keep only the latest 10.
 ### Recent changes
+- 2027-01-01: MIT license; Mac releases (push a tag `v*`), checked to hold only the empty database.
 - 2026-12-31: setup guide, QR code and scanning, connecting from the welcome page.
 - 2026-12-31: sync service, sync, backups, phone editing (schema 102).
 - 2026-12-24: companion app: iPhone (`ios/`) and web (`web/`, `main_web.dart`).
-- 2026-12-24: label designer, joined fields, colors, black fluorescent labels, sheet printing.
-- 2026-12-24: Configuration window (labels, shown fields, lists; no schema change).
+- 2026-12-24: label designer, colors, sheet printing; Configuration window (no schema change).
